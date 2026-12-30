@@ -29,8 +29,8 @@ Do not use:
 Build the application around four main sections:
 
 ### Today
-- Display the daily art prompt.
-- Show the prompt title, description, category, and reference images.
+- Display the daily art prompt assembled from one or more chosen prompt elements.
+- Show the prompt title, description, categories, tags, and optional reference images.
 - Allow the user to select a session duration: 5, 10, or 15 minutes, or a custom duration.
 - Start, pause, resume, and end a drawing session.
 - Track actual elapsed time.
@@ -66,7 +66,9 @@ Build the application around four main sections:
 
 ### Settings
 - Configure the default session duration.
-- Enable or disable prompt categories.
+- Choose whether each daily prompt combines 1–5 prompt elements.
+- Enable or disable each prompt category.
+- Choose whether reference images are shown for daily prompts.
 - Toggle light and dark themes.
 - Export application data as JSON.
 - Import previously exported JSON data.
@@ -74,40 +76,66 @@ Build the application around four main sections:
 
 ## 3. Prompt system
 
-Prompts should be assembled from reusable local data.
+Prompts should be assembled from reusable local data rather than stored as a single fixed prompt list.
 
-Support categories such as:
-- Objects
+The artist should be able to configure:
+- How many elements appear in a prompt: one, two, three, four, or five.
+- Which categories are eligible for daily prompt selection.
+- Whether reference images should be displayed alongside the prompt.
+
+Support a broad set of categories, including:
+- Fruits
 - Animals
+- Landscapes
 - Colours
-- Moods
+- Emotions
+- Architecture
+- Art styles
+- People
+- Objects
+- Clothing
+- Food
+- Plants
+- Nature
+- Weather
+- Seasons
+- Time of day
+- Materials
+- Textures
 - Concepts
 - Ideas
-- Styles
-- Environments
+- Patterns
+- Symbols
+- Vehicles
+- Buildings
+- Fantasy
+- Culture
 - Constraints
 
-A prompt can combine multiple elements.
+Additional categories may be added without changing the prompt assembly system.
 
-Example:
-
-**Goose and Shoe**
-
-Draw a goose interacting with a shoe.
-
-Each prompt should support:
+A prompt element should support:
 - Unique ID
-- Title
-- Description
+- Display name
 - Category
-- Reference image paths
 - Tags
 
-Store prompt data locally in JSON files.
+A prompt is assembled from the selected elements. It should include:
+- Unique deterministic ID
+- Combined title
+- Generated description
+- One or more categories
+- Optional reference image paths
+- Combined tags
 
-Use a deterministic daily selection algorithm so the same date always produces the same daily prompt.
+Example combinations:
+- **Animal + fruit:** Goose and persimmon
+- **Clothing + landscape:** Red scarf in a rugged coast
+- **Object + architecture + emotion:** Teapot, winding staircase, and wonder
 
-For now, create a small sample dataset to demonstrate the system. Do not download or generate images.
+Store reusable prompt element data locally in JSON or TypeScript modules. Reference image paths may be stored now, but actual artwork will be added later. The application should present a visually appropriate empty or placeholder state when reference images are unavailable.
+
+Use a deterministic daily selection algorithm so the same date and the same prompt preferences produce the same daily prompt. Preference changes may intentionally produce a new prompt for the current day.
 
 ## 4. Session tracking
 

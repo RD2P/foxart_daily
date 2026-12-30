@@ -1,20 +1,41 @@
 import { create } from 'zustand'
-import type { AppPage } from '../types'
+import { persist } from 'zustand/middleware'
+import type { AppPage, PromptCategory } from '../types'
+import { promptCategories } from '../features/prompts/prompts'
 
 interface AppState {
   page: AppPage
   theme: 'light' | 'dark'
   defaultDuration: number
+  promptElementCount: number
+  enabledPromptCategories: PromptCategory[]
+  showReferenceImages: boolean
   setPage: (page: AppPage) => void
   setTheme: (theme: 'light' | 'dark') => void
   setDefaultDuration: (minutes: number) => void
+  setPromptElementCount: (count: number) => void
+  togglePromptCategory: (category: PromptCategory) => void
+  setShowReferenceImages: (show: boolean) => void
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>()(persist((set) => ({
   page: 'today',
   theme: 'light',
   defaultDuration: 10,
+  promptElementCount: 2,
+  enabledPromptCategories: promptCategories,
+  showReferenceImages: true,
   setPage: (page) => set({ page }),
   setTheme: (theme) => set({ theme }),
   setDefaultDuration: (defaultDuration) => set({ defaultDuration }),
-}))
+  setPromptElementCount: (promptElementCount) => set({ promptElementCount }),
+  togglePromptCategory: (category) => set((state) => {
+    const enabled = state.enabledPromptCategories.includes(category)
+    return {
+      enabledPromptCategories: enabled
+        ? state.enabledPromptCategories.filter((item) => item !== category)
+        : [...state.enabledPromptCategories, category],
+    }
+  }),
+  setShowReferenceImages: (showReferenceImages) => set({ showReferenceImages }),
+}), { name: 'foxart-daily-preferences' }))

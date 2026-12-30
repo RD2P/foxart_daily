@@ -1,8 +1,14 @@
 import { Download, Moon, RotateCcw, Sun, Upload } from 'lucide-react'
 import { useAppStore } from '../stores/appStore'
+import { promptCategories } from '../features/prompts/prompts'
 
 export function Settings() {
-  const { theme, setTheme, defaultDuration, setDefaultDuration } = useAppStore()
+  const {
+    theme, setTheme, defaultDuration, setDefaultDuration,
+    promptElementCount, setPromptElementCount,
+    enabledPromptCategories, togglePromptCategory,
+    showReferenceImages, setShowReferenceImages,
+  } = useAppStore()
 
   return (
     <div className="page">
@@ -40,6 +46,51 @@ export function Settings() {
         <section className="settings-row danger-row">
           <div><h2>Reset application</h2><p>Permanently remove sessions and preferences</p></div>
           <button type="button" className="reset-button"><RotateCcw size={16} /> Reset</button>
+        </section>
+
+        <section className="settings-row prompt-combination-row">
+          <div><h2>Prompt combination</h2><p>Choose how many prompt elements to combine</p></div>
+          <div className="combination-toggle">
+            {[1, 2, 3, 4, 5].map((count) => (
+              <button
+                type="button"
+                key={count}
+                className={promptElementCount === count ? 'active' : ''}
+                onClick={() => setPromptElementCount(count)}
+              >{count}</button>
+            ))}
+          </div>
+        </section>
+
+        <section className="settings-row reference-row">
+          <div><h2>Reference images</h2><p>Show reference artwork with today’s prompt</p></div>
+          <button
+            type="button"
+            className={showReferenceImages ? 'toggle-button active' : 'toggle-button'}
+            onClick={() => setShowReferenceImages(!showReferenceImages)}
+            aria-pressed={showReferenceImages}
+          >
+            <span />
+            {showReferenceImages ? 'Shown' : 'Hidden'}
+          </button>
+        </section>
+
+        <section className="prompt-category-section">
+          <div><h2>Prompt categories</h2><p>Enable subjects and ideas you want to draw</p></div>
+          <div className="category-toggles">
+            {promptCategories.map((category) => {
+              const enabled = enabledPromptCategories.includes(category)
+              return (
+                <button
+                  type="button"
+                  key={category}
+                  className={enabled ? 'active' : ''}
+                  onClick={() => togglePromptCategory(category)}
+                  aria-pressed={enabled}
+                >{category}</button>
+              )
+            })}
+          </div>
         </section>
       </div>
     </div>

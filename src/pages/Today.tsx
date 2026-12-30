@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { Clock3, Play } from 'lucide-react'
 import { getDailyPrompt } from '../features/prompts/prompts'
+import { useAppStore } from '../stores/appStore'
 
 export function Today() {
-  const prompt = getDailyPrompt()
+  const { enabledPromptCategories, promptElementCount, showReferenceImages } = useAppStore()
   const [duration, setDuration] = useState(10)
   const [sessionStarted, setSessionStarted] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(duration * 60)
+  const prompt = getDailyPrompt(new Date(), enabledPromptCategories, promptElementCount)
 
   useEffect(() => setSecondsLeft(duration * 60), [duration])
 
@@ -31,21 +33,23 @@ export function Today() {
         <div className="day-total"><span>Today</span><strong>0 min</strong></div>
       </header>
 
-      <section className="prompt-card">
+      <section className={showReferenceImages ? 'prompt-card' : 'prompt-card reference-hidden'}>
         <div className="prompt-copy">
-          <p className="category-label">{prompt.category}</p>
+          <p className="category-label">{prompt.categories.join(' · ')}</p>
           <h2>{prompt.title}</h2>
           <p className="prompt-description">{prompt.description}</p>
           <div className="prompt-tags">
             {prompt.tags.map((tag) => <span key={tag}>{tag}</span>)}
           </div>
         </div>
-        <div className="reference-panel">
-          <div className="reference-placeholder">
-            <span>Reference</span>
-            <strong>01</strong>
+        {showReferenceImages && (
+          <div className="reference-panel">
+            <div className="reference-placeholder">
+              <span>Reference</span>
+              <strong>{String(promptElementCount).padStart(2, '0')}</strong>
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       <section className="session-panel">

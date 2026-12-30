@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { referenceImageToolPlugin } from './tools/reference-images/server.js'
 
 export default defineConfig({
   devtools: {
@@ -10,6 +11,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    referenceImageToolPlugin(process.cwd()),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/app-icon.svg', 'images/goose-reference.svg'],

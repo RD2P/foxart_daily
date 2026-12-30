@@ -1,0 +1,250 @@
+import dns from 'node:dns/promises'
+import fs from 'node:fs/promises'
+import net from 'node:net'
+import path from 'node:path'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Plugin, ViteDevServer } from 'vite'
+import sharp from 'sharp'
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024
+const SUPPORTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+
+interface ReferenceImage {
+  path: string
+  sourceUrl: string
+  downloadedAt: string
+  attribution: string
+}
+
+interface ReferenceMetadata {
+  [promptId: string]: { images: ReferenceImage[] }
+}
+
+function json(response: ServerResponse, status: number, body: unknown) {
+  response.statusCode = status
+  response.setHeader('Content-Type', 'application/json; charset=utf-8')
+  response.setHeader('Cache-Control', 'no-store')
+  response.end(JSON.stringify(body))
+}
+
+function isPrivateIpv4(address: string) {
+  const parts = address.split('.').map(Number)
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part))) return false
+  return (
+    parts[0] === 10 ||
+    parts[0] === 127 ||
+    (parts[0] === 169 && parts[1] === 254) ||
+    (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168) ||
+    parts[0] === 0
+  )
+}
+
+function isPrivateIpv6(address: string) {
+  const normalized = address.toLowerCase().split('%')[0]
+  return normalized === '::' || normalized === '::1' || normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe80:')
+}
+
+async function validateRemoteUrl(rawUrl: string) {
+  let url: URL
+  try {
+    url = new URL(rawUrl)
+  } catch {
+    throw new Error('Invalid URL')
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only HTTP and HTTPS URLs are allowed')
+  if (url.username || url.password) throw new Error('URLs with credentials are not allowed')
+  if (url.port && !['80', '443'].includes(url.port)) throw new Error('Only standard HTTP and HTTPS ports are allowed')
+
+  const host = url.hostname.replace(/^\[|\]$/g, '')
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
+    throw new Error('Local network addresses are not allowed')
+  }
+
+  const addresses = net.isIP(host)
+    ? [host]
+    : (await dns.lookup(host, { all: true })).map((entry) => entry.address)
+
+  if (!addresses.length) throw new Error('The host could not be resolved')
+  for (const address of addresses) {
+    if (isPrivateIpv4(address) || isPrivateIpv6(address)) {
+      throw new Error('Private and internal network addresses are not allowed')
+    }
+  }
+  return url
+}
+
+async function fetchValidated(rawUrl: string) {
+  let current = await validateRemoteUrl(rawUrl)
+
+  for (let redirect = 0; redirect < 5; redirect += 1) {
+    const response = await fetch(current, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
+      signal: AbortSignal.timeout(20_000),
+    })
+
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location')
+      if (!location) throw new Error('Redirect response has no location')
+      current = await validateRemoteUrl(new URL(location, current).toString())
+      continue
+    }
+
+    if (!response.ok) throw new Error(`Image host returned HTTP ${response.status}`)
+
+    const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() || ''
+    if (!SUPPORTED_TYPES.has(contentType)) throw new Error('Unsupported image format')
+
+    const buffer = Buffer.from(await response.arrayBuffer())
+    if (!buffer.length) throw new Error('The image is empty')
+    if (buffer.length > MAX_IMAGE_BYTES) throw new Error('The image exceeds the 15 MB limit')
+
+    const metadata = await sharp(buffer).metadata()
+    if (!metadata.width || !metadata.height) throw new Error('Invalid or damaged image')
+    if (!['jpeg', 'png', 'webp', 'avif'].includes(metadata.format || '')) {
+      throw new Error('Unsupported image format')
+    }
+
+    return { buffer, contentType }
+  }
+
+  throw new Error('Too many redirects')
+}
+
+async function readMetadata(projectRoot: string): Promise<ReferenceMetadata> {
+  const file = path.join(projectRoot, 'src/features/prompts/data/reference-images.json')
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8')) as ReferenceMetadata
+  } catch {
+    return {}
+  }
+}
+
+async function writeMetadata(projectRoot: string, metadata: ReferenceMetadata) {
+  const file = path.join(projectRoot, 'src/features/prompts/data/reference-images.json')
+  const temporary = `${file}.tmp`
+  await fs.writeFile(temporary, `${JSON.stringify(metadata, null, 2)}\n`, 'utf8')
+  await fs.rename(temporary, file)
+}
+
+function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    let data = ''
+    request.on('data', (chunk) => {
+      data += chunk
+      if (data.length > 64 * 1024) {
+        reject(new Error('Request body too large'))
+        request.destroy()
+      }
+    })
+    request.on('end', () => {
+      try { resolve(JSON.parse(data || '{}')) } catch { reject(new Error('Invalid JSON')) }
+    })
+  })
+}
+
+export function referenceImageToolPlugin(projectRoot: string): Plugin {
+  return {
+    name: 'foxart-reference-image-tool',
+    apply: 'serve',
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use(async (request, response, next) => {
+        const url = new URL(request.url || '/', 'http://localhost')
+
+        if (url.pathname === '/__foxart/reference-images') {
+          response.statusCode = 200
+          response.setHeader('Content-Type', 'text/html; charset=utf-8')
+          response.setHeader('Cache-Control', 'no-store')
+          response.end(`<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Foxart Reference Images</title><link rel="stylesheet" href="/tools/reference-images/styles.css"/></head>
+<body><main id="reference-tool"></main><script type="module" src="/tools/reference-images/app.ts"></script></body></html>`)
+          return
+        }
+
+        if (url.pathname === '/__foxart/api/status') {
+          try {
+            json(response, 200, await readMetadata(projectRoot))
+          } catch (error) {
+            json(response, 500, { error: error instanceof Error ? error.message : 'Could not read status' })
+          }
+          return
+        }
+
+        if (url.pathname === '/__foxart/api/preview') {
+          try {
+            const sourceUrl = url.searchParams.get('url')
+            if (!sourceUrl) throw new Error('URL is required')
+            const image = await fetchValidated(sourceUrl)
+            response.statusCode = 200
+            response.setHeader('Content-Type', 'image/webp')
+            response.setHeader('Cache-Control', 'no-store')
+            const preview = await sharp(image.buffer).rotate().resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82, effort: 4 }).toBuffer()
+            response.end(preview)
+          } catch (error) {
+            json(response, 400, { error: error instanceof Error ? error.message : 'Preview failed' })
+          }
+          return
+        }
+
+        if (url.pathname === '/__foxart/api/download' && request.method === 'POST') {
+          try {
+            const body = await readJson(request)
+            const promptId = typeof body.promptId === 'string' ? body.promptId.trim() : ''
+            const sourceUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl.trim() : ''
+            const replace = body.replace === true
+            const index = typeof body.index === 'number' ? Math.max(1, Math.floor(body.index)) : undefined
+
+            if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(promptId)) throw new Error('Invalid prompt ID')
+            if (!sourceUrl) throw new Error('URL is required')
+
+            const metadata = await readMetadata(projectRoot)
+            const existing = metadata[promptId]?.images || []
+            if (existing.some((image) => image.sourceUrl === sourceUrl) && !replace) {
+              throw new Error('This source URL is already associated with this prompt')
+            }
+
+            const targetIndex = index || existing.length + 1
+            const filename = `${promptId}-${String(targetIndex).padStart(2, '0')}.webp`
+            const destination = path.join(projectRoot, 'public/images', filename)
+
+            try {
+              await fs.access(destination)
+              if (!replace) throw new Error('The destination image exists. Confirm replacement to overwrite it.')
+            } catch (error) {
+              if (error instanceof Error && error.message.includes('Confirm replacement')) throw error
+            }
+
+            const image = await fetchValidated(sourceUrl)
+            const processed = await sharp(image.buffer)
+              .rotate()
+              .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+              .webp({ quality: 82, effort: 6 })
+              .toBuffer()
+
+            await fs.writeFile(destination, processed)
+
+            const entry: ReferenceImage = {
+              path: `/images/${filename}`,
+              sourceUrl,
+              downloadedAt: new Date().toISOString(),
+              attribution: typeof body.attribution === 'string' ? body.attribution.trim() : '',
+            }
+            const nextImages = [...existing]
+            if (replace && index) nextImages[index - 1] = entry
+            else nextImages[targetIndex - 1] = entry
+            metadata[promptId] = { images: nextImages.filter(Boolean) }
+            await writeMetadata(projectRoot, metadata)
+
+            json(response, 200, { path: entry.path, sourceUrl, replaced: replace })
+          } catch (error) {
+            json(response, 400, { error: error instanceof Error ? error.message : 'Download failed' })
+          }
+          return
+        }
+
+        next()
+      })
+    },
+  }
+}

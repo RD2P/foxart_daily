@@ -44,10 +44,18 @@ export function Today() {
         </div>
         {showReferenceImages && (
           <div className="reference-panel">
-            <div className="reference-placeholder">
-              <span>Reference</span>
-              <strong>{String(promptElementCount).padStart(2, '0')}</strong>
-            </div>
+            {prompt.referenceImagePaths.length ? (
+              <div className="reference-images">
+                {prompt.referenceImagePaths.map((imagePath, index) => (
+                  <img key={imagePath} src={imagePath} alt={`Reference ${index + 1} for ${prompt.title}`} />
+                ))}
+              </div>
+            ) : (
+              <div className="reference-placeholder">
+                <span>Reference</span>
+                <strong>{String(promptElementCount).padStart(2, '0')}</strong>
+              </div>
+            )}
           </div>
         )}
       </section>

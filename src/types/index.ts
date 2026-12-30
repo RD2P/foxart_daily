@@ -29,11 +29,19 @@ export type PromptCategory =
   | 'Culture'
   | 'Constraints'
 
+export interface ReferenceImageMetadata {
+  path: string
+  sourceUrl: string
+  downloadedAt: string
+  attribution: string
+}
+
 export interface PromptElement {
   id: string
   name: string
   category: PromptCategory
   tags: string[]
+  referenceImages?: ReferenceImageMetadata[]
 }
 
 export interface ArtPrompt {

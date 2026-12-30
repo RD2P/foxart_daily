@@ -1,75 +1,212 @@
-# React + TypeScript + Vite
+# Foxart Daily
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Foxart Daily is an offline-first drawing prompt PWA for local, distraction-free art practice. It is built with React, TypeScript, and Vite, with a warm editorial interface designed for desktop and mobile browsers.
 
-Currently, two official plugins are available:
+## Current status
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The application shell and bright editorial interface are implemented. The prompt library, deterministic prompt assembly, configurable prompt combinations, category filtering, reference-image preference, PWA configuration, and development reference-image tool are implemented.
 
-## React Compiler
+Session persistence, the activity calendar, statistics, data import/export, and theme switching still need completion before the app is feature-complete.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Quick start
 
-## Expanding the ESLint configuration
+Requirements:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js 20 or newer
+- npm
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Open `http://localhost:5173` for the application.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Common commands:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- `npm run dev` — start Vite in development mode
+- `npm run build` — type-check and create the production build
+- `npm run lint` — run ESLint
+- `npm run preview` — preview the production build locally
 
+## Technology
+
+- React 19 and TypeScript
+- Vite 8
+- Tailwind CSS 4
+- Zustand for preferences and application state
+- Dexie.js for future IndexedDB session persistence
+- date-fns for dates
+- lucide-react for icons
+- vite-plugin-pwa for PWA output
+- Sharp in the development-only image tool
+
+## Core features
+
+### Today
+
+- Assembles one daily prompt from 1–5 reusable prompt elements
+- Shows the combined title, description, categories, and tags
+- Supports optional downloaded reference images
+- Provides 5-, 10-, and 15-minute session choices
+- Includes an in-progress session timer interface
+
+### Activity
+
+- Provides month navigation and a GitHub-style calendar layout
+- Intensity bands are defined for 0, 1–4, 5–9, 10–19, 20–29, and 30+ minutes
+- Real session totals will be connected once persistence is complete
+
+### Statistics
+
+- Displays weekly and monthly summary placeholders
+- Planned metrics include sessions, active days, averages, streaks, and top categories
+
+### Settings
+
+- Default drawing duration
+- Light and dark appearance preference
+- 1–5 prompt elements per daily prompt
+- Prompt category enable/disable controls
+- Reference-image visibility
+- Planned JSON export/import and full application reset
+
+## Prompt system
+
+Prompt elements are kept in `src/features/prompts/prompts.ts`. Each element has:
+
+- A stable unique ID
+- A display name
+- A category
+- Reusable tags
+
+Supported categories include fruits, animals, landscapes, colours, emotions, architecture, art styles, people, objects, clothing, food, plants, nature, weather, seasons, time of day, materials, textures, concepts, ideas, patterns, symbols, vehicles, buildings, fantasy, culture, and constraints.
+
+The daily prompt assembler:
+
+1. Filters elements to enabled categories.
+2. Uses a deterministic date seed.
+3. Avoids repeating categories where possible.
+4. Combines the configured number of elements.
+5. Generates a stable title and description.
+6. Merges downloaded reference image paths.
+
+Example combinations:
+
+- Goose and persimmon
+- Red scarf and rugged coast
+- Teapot, winding staircase, and wonder
+
+Preference changes can produce a new prompt for the current day, while unchanged preferences remain deterministic.
+
+## Development reference-image tool
+
+The image collection tool is only available in Vite development mode:
+
+- Application: `http://localhost:5173`
+- Reference manager: `http://localhost:5173/__foxart/reference-images`
+
+Workflow:
+
+1. Start the app with `npm run dev`.
+2. Open the reference manager in a browser.
+3. Find an image for a prompt element and copy its public URL.
+4. Enter the URL and optional attribution text.
+5. Set the desired image number.
+6. Click **Preview image**.
+7. Review the preview and click **Confirm download**.
+
+Use **Add another** for additional references. Existing image numbers show a **Replace** action; replacement requires the replace action and confirm step before the file is overwritten.
+
+Downloads are:
+
+- Accepted only as JPEG, PNG, WebP, or AVIF
+- Limited to 15 MB
+- Resized with a maximum 1200×1200 area
+- Rotated according to EXIF orientation
+- Converted to deterministic WebP output at quality 82
+- Stored in `public/images/` as `{prompt-id}-{01-based-index}.webp`
+
+Metadata is stored in `src/features/prompts/data/reference-images.json`:
+
+- Local public path
+- Original source URL
+- Attribution text
+- Download timestamp
+
+The tool validates URLs and blocks non-HTTP(S) protocols, credentials, non-standard ports, localhost/private/link-local addresses, and redirects into private or internal networks.
+
+No downloader code or routes are included in the production application bundle.
+
+## Project structure
+
+```text
+src/
+├── components/
+│   └── layout/
+├── features/
+│   └── prompts/
+│       └── data/
+├── pages/
+├── database/
+├── stores/
+├── types/
+└── App.tsx
+
+tools/
+└── reference-images/
+    ├── app.ts
+    ├── server.ts
+    └── styles.css
+
+public/
+├── icons/
+└── images/
 ```
+
+The development tool is intentionally kept outside `src/` so it is not imported by the deployed application.
+
+## Local data
+
+User preferences are persisted with Zustand in browser storage.
+
+Dexie.js is configured for IndexedDB session persistence, but completed session storage and JSON data import/export are not yet implemented.
+
+Downloaded prompt assets and metadata are repository files. They are not fetched from a backend or cloud service at runtime.
+
+## PWA behavior
+
+Vite PWA configuration generates a web app manifest and service worker. The service worker precaches JavaScript, CSS, HTML, icons, and bundled images for offline startup after the first visit.
+
+The PWA is installable from supporting desktop and mobile browsers.
+
+## Design direction
+
+Foxart Daily uses a minimalist, editorial art-journal aesthetic:
+
+- Warm cream backgrounds
+- High-contrast charcoal typography
+- Yellow, orange, and green accents
+- Generous spacing
+- Clear prompt hierarchy
+- Prominent reference areas
+- Minimal borders and shadows
+- Mobile-first navigation
+
+## Implementation notes
+
+- Keep prompt IDs and image filenames stable.
+- Add reusable prompt elements rather than embedding one-off daily prompts.
+- Keep reference source URLs and attribution metadata with downloaded assets.
+- Do not add image management UI to production routes.
+- Use timestamp-based elapsed-time calculations for drawing sessions.
+- Keep application data local to the user's device.
+
+## Production build
+
+```sh
+npm run build
+npm run preview
+```
+
+The production build type-checks the application and generates the deployable PWA output in `dist/`.

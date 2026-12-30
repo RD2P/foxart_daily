@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --text: #292a27;
-  --text-h: #292a27;
-  --bg: #f3efe4;
-  --border: #dcd7c8;
+  --text: #243126;
+  --text-h: #243126;
+  --bg: #fffaf0;
+  --border: #d9dfcf;
   --code-bg: #f4f3ec;
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
@@ -55,12 +55,12 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: #f3efe4;
+  background: #fffaf0;
 }
 
 * { box-sizing: border-box; }
 button, input, select { font: inherit; }
-button:focus-visible, select:focus-visible { outline: 2px solid #b85c45; outline-offset: 2px; }
+button:focus-visible, select:focus-visible { outline: 2px solid #ee6b32; outline-offset: 2px; }
 
 #root {
   width: 100%;

@@ -17,8 +17,8 @@ export default defineConfig({
         name: 'Foxart Daily',
         short_name: 'Foxart',
         description: 'A daily art practice prompt, kept on your device.',
-        theme_color: '#f3efe4',
-        background_color: '#f3efe4',
+        theme_color: '#fffaf0',
+        background_color: '#fffaf0',
         display: 'standalone',
         start_url: '/',
         icons: [

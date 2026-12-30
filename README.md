@@ -116,7 +116,7 @@ Workflow:
 
 Saved images use the next available image number automatically. Existing image numbers show a **Replace** action; after choosing it, click a search result to replace that image. Use **Use an image URL instead** for manual preview and download.
 
-The manager requests up to four supported-format image results at a time from Wikimedia Commons. Thumbnails are displayed in the tool; clicking a result downloads and processes the original image without a separate preview confirmation.
+The manager requests up to 20 image metadata results per Wikimedia Commons search, filters out originals over 15 MiB before returning any thumbnail URLs, and shows four eligible results at a time. **Load more** first reveals the next four cached results locally; only after those are shown does it request another Commons batch. Repeated query pages are cached in the development server for five minutes. Clicking a thumbnail downloads and processes the original image without a separate preview confirmation.
 
 Downloads are:
 

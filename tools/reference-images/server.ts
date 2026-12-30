@@ -8,8 +8,11 @@ import sharp from 'sharp'
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 const SUPPORTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
-const SEARCH_RETRY_DELAYS_MS = [1000, 2000, 4000]
+const SEARCH_RETRY_DELAYS_MS = [500, 1000, 2000]
 const MAX_RETRY_AFTER_MS = 15_000
+const SEARCH_BATCH_SIZE = 20
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000
+const SEARCH_CACHE_MAX_ENTRIES = 64
 
 class WikimediaSearchUnavailableError extends Error {}
 
@@ -161,8 +164,16 @@ async function writeMetadata(projectRoot: string, metadata: ReferenceMetadata) {
 
 interface WikimediaPage {
   title?: string
-  imageinfo?: Array<{ url?: string; thumburl?: string; mime?: string }>
+  imageinfo?: Array<{ url?: string; thumburl?: string; mime?: string; size?: number }>
 }
+
+interface WikimediaSearchResult {
+  candidates: Array<{ title: string; fileUrl: string; thumbnailUrl: string; sizeBytes: number }>
+  nextOffset: number | null
+  skippedOversize: number
+}
+
+const searchCache = new Map<string, { expiresAt: number; result: WikimediaSearchResult }>()
 
 function retryAfterMilliseconds(value: string | null) {
   if (!value) return 0
@@ -177,15 +188,24 @@ function wait(milliseconds: number) {
 }
 
 async function searchWikimedia(query: string, offset: number) {
+  const cacheKey = `${query.trim().toLocaleLowerCase()}\u0000${offset}`
+  const cached = searchCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    searchCache.delete(cacheKey)
+    searchCache.set(cacheKey, cached)
+    return cached.result
+  }
+  if (cached) searchCache.delete(cacheKey)
+
   const parameters = new URLSearchParams({
     action: 'query',
     generator: 'search',
     gsrsearch: query,
     gsrnamespace: '6',
-    gsrlimit: '4',
+    gsrlimit: String(SEARCH_BATCH_SIZE),
     prop: 'imageinfo',
-    iiprop: 'url|mime',
-    iiurlwidth: '420',
+    iiprop: 'url|mime|size',
+    iiurlwidth: '320',
     format: 'json',
     formatversion: '2',
   })
@@ -203,7 +223,7 @@ async function searchWikimedia(query: string, offset: number) {
     try {
       response = await fetch(`https://commons.wikimedia.org/w/api.php?${parameters}`, {
         headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(10_000),
       })
     } catch (error) {
       if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
@@ -239,22 +259,34 @@ async function searchWikimedia(query: string, offset: number) {
     retryIndex += 1
   }
 
+  let skippedOversize = 0
   const candidates = (payload.query?.pages || []).flatMap((page) => {
     const image = page.imageinfo?.[0]
     if (!page.title || !image?.url || !image.thumburl || !SUPPORTED_TYPES.has(image.mime || '')) return []
+    if (typeof image.size !== 'number' || image.size > MAX_IMAGE_BYTES) {
+      if (typeof image.size === 'number' && image.size > MAX_IMAGE_BYTES) skippedOversize += 1
+      return []
+    }
 
     try {
       const fileUrl = new URL(image.url)
       const thumbnailUrl = new URL(image.thumburl)
       if (fileUrl.protocol !== 'https:' || fileUrl.hostname !== 'upload.wikimedia.org') return []
       if (thumbnailUrl.protocol !== 'https:' || !thumbnailUrl.hostname.endsWith('.wikimedia.org')) return []
-      return [{ title: page.title, fileUrl: fileUrl.toString(), thumbnailUrl: thumbnailUrl.toString() }]
+      return [{ title: page.title, fileUrl: fileUrl.toString(), thumbnailUrl: thumbnailUrl.toString(), sizeBytes: image.size! }]
     } catch {
       return []
     }
   })
 
-  return { candidates, nextOffset: payload.continue?.gsroffset ?? null }
+  const result = { candidates, nextOffset: payload.continue?.gsroffset ?? null, skippedOversize }
+  searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, result })
+  while (searchCache.size > SEARCH_CACHE_MAX_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value
+    if (oldestKey === undefined) break
+    searchCache.delete(oldestKey)
+  }
+  return result
 }
 
 function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {

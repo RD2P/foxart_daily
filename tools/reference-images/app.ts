@@ -15,6 +15,7 @@ interface WikimediaCandidate {
   title: string
   fileUrl: string
   thumbnailUrl: string
+  sizeBytes: number
 }
 
 interface Draft {
@@ -26,6 +27,8 @@ interface Draft {
   searchQuery?: string
   candidates?: WikimediaCandidate[]
   nextOffset?: number | null
+  visibleCount?: number
+  skippedOversize?: number
   searching?: boolean
   saving?: boolean
 }
@@ -45,6 +48,12 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>'"]/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
   })[character] || character)
+}
+
+function formatFileSize(sizeBytes: number) {
+  return sizeBytes >= 1024 * 1024
+    ? `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(sizeBytes / 1024))} KB`
 }
 
 function render() {
@@ -80,15 +89,17 @@ function render() {
                   <button type="button" class="search-button" data-action="search" data-id="${element.id}" ${draft.searching || draft.saving ? 'disabled' : ''}>Search</button>
                 </div>
                 ${draft.replace ? `<p class="replace-notice">Click an image to replace image ${draft.index}. <button type="button" data-action="cancel-replace" data-id="${element.id}">Cancel</button></p>` : ''}
-                ${draft.candidates?.length ? `<div class="candidate-grid">${draft.candidates.map((candidate, index) => `
+                ${draft.candidates?.length ? `<div class="candidate-grid">${draft.candidates.slice(0, draft.visibleCount ?? 4).map((candidate, index) => `
                   <button type="button" class="candidate" data-action="download-result" data-id="${element.id}" data-index="${index}" ${draft.searching || draft.saving ? 'disabled' : ''}>
                     <img src="${escapeHtml(candidate.thumbnailUrl)}" alt="" loading="lazy" />
                     <span class="candidate-title">${escapeHtml(candidate.title.replace(/^File:/, ''))}</span>
+                    <span class="candidate-size">${formatFileSize(candidate.sizeBytes)}</span>
                     <span class="candidate-action">${draft.saving ? 'Saving…' : draft.replace ? 'Replace with this' : 'Save image'}</span>
                   </button>
                 `).join('')}</div>` : ''}
-                ${draft.candidates && !draft.candidates.length ? '<p class="empty-results">No supported images in this batch.</p>' : ''}
-                ${draft.nextOffset !== undefined && draft.nextOffset !== null ? `<button type="button" class="load-more-button" data-action="load-more" data-id="${element.id}" ${draft.searching || draft.saving ? 'disabled' : ''}>${draft.searching ? 'Loading…' : 'Load more'}</button>` : ''}
+                ${draft.candidates && !draft.candidates.length ? '<p class="empty-results">No eligible images in this batch.</p>' : ''}
+                ${draft.skippedOversize ? `<p class="size-filter-note">Skipped ${draft.skippedOversize} image${draft.skippedOversize === 1 ? '' : 's'} over 15 MiB.</p>` : ''}
+                ${((draft.visibleCount ?? 0) < (draft.candidates?.length ?? 0) || (draft.nextOffset !== undefined && draft.nextOffset !== null)) ? `<button type="button" class="load-more-button" data-action="load-more" data-id="${element.id}" ${draft.searching || draft.saving ? 'disabled' : ''}>${draft.searching ? 'Loading…' : 'Load more'}</button>` : ''}
               </div>
               <details class="manual-download">
                 <summary>Use an image URL instead</summary>
@@ -184,23 +195,43 @@ root.addEventListener('click', async (event) => {
     if (!query) return
 
     const append = action === 'load-more'
+    if (append && (draft.visibleCount ?? 0) < (draft.candidates?.length ?? 0)) {
+      draft.visibleCount = Math.min((draft.visibleCount ?? 0) + 4, draft.candidates?.length ?? 0)
+      drafts.set(id, draft)
+      render()
+      return
+    }
     const offset = append ? draft.nextOffset : 0
-    if (offset === null || offset === undefined && append) return
+    if (append && (offset === null || offset === undefined)) return
 
+    if (!append) {
+      draft.candidates = undefined
+      draft.visibleCount = 0
+      draft.skippedOversize = 0
+      draft.nextOffset = null
+    }
     draft.searching = true
     drafts.set(id, draft)
     render()
     setMessage(id, append ? 'Loading more images…' : 'Searching Wikimedia Commons…', 'pending')
     try {
       const response = await fetch(`/__foxart/api/search?q=${encodeURIComponent(query)}&offset=${offset || 0}`)
-      const body = await response.json() as { candidates?: WikimediaCandidate[]; nextOffset?: number | null; error?: string }
+      const body = await response.json() as { candidates?: WikimediaCandidate[]; nextOffset?: number | null; skippedOversize?: number; error?: string }
       if (!response.ok) throw new Error(body.error || 'Wikimedia search failed')
+      const previousVisibleCount = append ? draft.visibleCount ?? 0 : 0
       draft.candidates = append ? [...(draft.candidates || []), ...(body.candidates || [])] : body.candidates || []
+      draft.visibleCount = Math.min(previousVisibleCount + 4, draft.candidates.length)
+      draft.skippedOversize = (append ? draft.skippedOversize ?? 0 : 0) + (body.skippedOversize || 0)
       draft.nextOffset = body.nextOffset ?? null
       draft.searching = false
       drafts.set(id, draft)
       render()
-      setMessage(id, draft.candidates.length ? 'Click an image to save it.' : 'No supported images found. Try a different search.', draft.candidates.length ? 'downloaded' : 'failed')
+      const message = draft.candidates.length
+        ? `Showing ${Math.min(4, draft.candidates.length)} eligible images. Click one to save it.`
+        : draft.nextOffset !== null
+          ? 'No eligible images in this batch. Load more to continue.'
+          : 'No eligible images found. Try a different search.'
+      setMessage(id, message, draft.candidates.length || draft.nextOffset !== null ? 'downloaded' : 'failed')
     } catch (error) {
       draft.searching = false
       drafts.set(id, draft)

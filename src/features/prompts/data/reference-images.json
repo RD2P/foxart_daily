@@ -92,5 +92,121 @@
         "attribution": "Charaxes brutus natalensis.jpg"
       }
     ]
+  },
+  "dandelion": {
+    "images": [
+      {
+        "path": "/images/dandelion-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Schulterbachtal_L%C3%B6wenzahn_Samenstand-20200517-RM-111527.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:37:43.496Z",
+        "attribution": "Schulterbachtal Löwenzahn Samenstand-20200517-RM-111527.jpg"
+      },
+      {
+        "path": "/images/dandelion-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/10/Common_dandelion_2021_G2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:37:59.055Z",
+        "attribution": "Common dandelion 2021 G2.jpg"
+      }
+    ]
+  },
+  "forest": {
+    "images": [
+      {
+        "path": "/images/forest-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/33/Ancient_Western_Redcedar%2C_Zincton%2C_British_Columbia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:38:20.777Z",
+        "attribution": "Ancient Western Redcedar, Zincton, British Columbia.jpg"
+      },
+      {
+        "path": "/images/forest-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/86/Ancient_Oak_and_Beech_Forest_of_Europe_%28The_Natura_2000_Protected_Areas_-_Levo%C4%8Dsk%C3%A9_Dubiny%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:39:38.536Z",
+        "attribution": "Ancient Oak and Beech Forest of Europe (The Natura 2000 Protected Areas - Levočské Dubiny).png"
+      }
+    ]
+  },
+  "desert": {
+    "images": [
+      {
+        "path": "/images/desert-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/19/Desert_Eagle%2C_Kuwait.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:47:07.161Z",
+        "attribution": "Desert Eagle, Kuwait.jpg"
+      },
+      {
+        "path": "/images/desert-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6c/The_Desert_gateway%2C_Biskra_and_thereabouts_%281910%29_%2814759950126%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:47:17.605Z",
+        "attribution": "The Desert gateway, Biskra and thereabouts (1910) (14759950126).jpg"
+      }
+    ]
+  },
+  "cobalt": {
+    "images": [
+      {
+        "path": "/images/cobalt-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Cobalt_Blue.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:47:47.920Z",
+        "attribution": "Cobalt Blue.JPG"
+      },
+      {
+        "path": "/images/cobalt-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Cobalt_Blue_Brooch.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:47:56.969Z",
+        "attribution": "Cobalt Blue Brooch.jpg"
+      }
+    ]
+  },
+  "ochre": {
+    "images": [
+      {
+        "path": "/images/ochre-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Roussillon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:48:30.066Z",
+        "attribution": "Roussillon.jpg"
+      },
+      {
+        "path": "/images/ochre-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Goldocker-_Pigment.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:48:33.919Z",
+        "attribution": "Goldocker- Pigment.JPG"
+      }
+    ]
+  },
+  "vermilion": {
+    "images": [
+      {
+        "path": "/images/vermilion-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Vermilion_pigment.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:49:02.596Z",
+        "attribution": "Vermilion pigment.jpg"
+      }
+    ]
+  },
+  "joy": {
+    "images": [
+      {
+        "path": "/images/joy-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a1/The_Joy_of_Playing_Together_by_Rasheedhrasheed.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:49:34.222Z",
+        "attribution": "The Joy of Playing Together by Rasheedhrasheed.jpg"
+      }
+    ]
+  },
+  "nostalgia": {
+    "images": [
+      {
+        "path": "/images/nostalgia-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/63/%22Nostalgia%22_in_Bowie%2C_TX_IMG_6810.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:50:26.311Z",
+        "attribution": "\"Nostalgia\" in Bowie, TX IMG 6810.JPG"
+      },
+      {
+        "path": "/images/nostalgia-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Nostalgia_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:50:29.108Z",
+        "attribution": "Nostalgia 02.jpg"
+      }
+    ]
   }
 }

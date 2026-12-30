@@ -3,6 +3,7 @@ import type { AppPage } from '../../types'
 
 interface AppLayoutProps {
   page: AppPage
+  theme: 'light' | 'dark'
   onNavigate: (page: AppPage) => void
   children: React.ReactNode
 }
@@ -14,9 +15,9 @@ const navItems = [
   { id: 'settings' as const, label: 'Settings', icon: Settings },
 ]
 
-export function AppLayout({ page, onNavigate, children }: AppLayoutProps) {
+export function AppLayout({ page, theme, onNavigate, children }: AppLayoutProps) {
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-theme={theme}>
       <aside className="sidebar">
         <button className="brand" type="button" onClick={() => onNavigate('today')} aria-label="Go to Today">
           <span className="brand-mark">F</span>

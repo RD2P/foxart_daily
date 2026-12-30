@@ -24,7 +24,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
   defaultDuration: 10,
   promptElementCount: 2,
   enabledPromptCategories: promptCategories,
-  showReferenceImages: true,
+  showReferenceImages: false,
   setPage: (page) => set({ page }),
   setTheme: (theme) => set({ theme }),
   setDefaultDuration: (defaultDuration) => set({ defaultDuration }),
@@ -38,4 +38,11 @@ export const useAppStore = create<AppState>()(persist((set) => ({
     }
   }),
   setShowReferenceImages: (showReferenceImages) => set({ showReferenceImages }),
-}), { name: 'foxart-daily-preferences' }))
+}), {
+  name: 'foxart-daily-preferences',
+  version: 1,
+  migrate: (persistedState, version) => {
+    const state = persistedState as AppState
+    return version === 0 ? { ...state, showReferenceImages: false } : state
+  },
+}))

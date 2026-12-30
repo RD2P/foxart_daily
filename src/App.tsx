@@ -7,7 +7,7 @@ import { Today } from './pages/Today'
 import { useAppStore } from './stores/appStore'
 
 function App() {
-  const { page, setPage } = useAppStore()
+  const { page, setPage, theme } = useAppStore()
 
   const renderPage = () => {
     if (page === 'activity') return <Activity />
@@ -17,7 +17,7 @@ function App() {
   }
 
   return (
-    <AppLayout page={page} onNavigate={setPage}>
+    <AppLayout page={page} onNavigate={setPage} theme={theme}>
       {renderPage()}
     </AppLayout>
   )

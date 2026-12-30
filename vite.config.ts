@@ -5,9 +5,6 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { referenceImageToolPlugin } from './tools/reference-images/server.js'
 
 export default defineConfig({
-  devtools: {
-    apply: 'serve',
-  },
   plugins: [
     react(),
     tailwindcss(),

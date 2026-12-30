@@ -1,8 +1,10 @@
+@import "tailwindcss";
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
+  --text: #292a27;
+  --text-h: #292a27;
+  --bg: #f3efe4;
+  --border: #dcd7c8;
   --code-bg: #f4f3ec;
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
@@ -50,20 +52,23 @@
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
 body {
   margin: 0;
+  min-width: 320px;
+  background: #f3efe4;
+}
+
+* { box-sizing: border-box; }
+button, input, select { font: inherit; }
+button:focus-visible, select:focus-visible { outline: 2px solid #b85c45; outline-offset: 2px; }
+
+#root {
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  text-align: left;
+  border: 0;
 }
 
 h1,

@@ -110,13 +110,15 @@ Workflow:
 
 1. Start the app with `npm run dev`.
 2. Open the reference manager in a browser.
-3. Find an image for a prompt element and copy its public URL.
-4. Enter the URL and optional attribution text.
-5. Set the desired image number.
-6. Click **Preview image**.
-7. Review the preview and click **Confirm download**.
+3. Click **Browse Wikimedia Commons results** to open the full image search in a new tab.
+4. Open the image you want on Commons and paste either its file page URL or the direct original image URL into the manager.
+5. Click **Preview image** and review the processed preview.
+6. Set the desired image number if adding or replacing a reference.
+7. Click **Confirm download**.
 
 Use **Add another** for additional references. Existing image numbers show a **Replace** action; replacement requires the replace action and confirm step before the file is overwritten.
+
+The manager opens Wikimedia Commons' full image search in a separate tab; image selection is manual. A successful local preview is required before confirmation.
 
 Downloads are:
 
@@ -133,6 +135,8 @@ Metadata is stored in `src/features/prompts/data/reference-images.json`:
 - Original source URL
 - Attribution text
 - Download timestamp
+
+Downloaded images are saved in the project under `public/images/`; they are not stored in a browser database.
 
 The tool validates URLs and blocks non-HTTP(S) protocols, credentials, non-standard ports, localhost/private/link-local addresses, and redirects into private or internal networks.
 

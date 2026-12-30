@@ -11,10 +11,18 @@ interface ReferenceMetadata {
   [promptId: string]: { images: ReferenceImage[] }
 }
 
+interface Draft {
+  url: string
+  attribution: string
+  index: number
+  preview?: string
+  replace?: boolean
+}
+
 const root = document.querySelector<HTMLElement>('#reference-tool')!
 
 let metadata: ReferenceMetadata = {}
-const drafts = new Map<string, { url: string; attribution: string; index: number; preview?: string; replace?: boolean }>()
+const drafts = new Map<string, Draft>()
 
 async function loadStatus() {
   const response = await fetch('/__foxart/api/status')
@@ -54,8 +62,9 @@ function render() {
               `).join('')}</div>` : ''}
             </div>
             <div class="prompt-editor">
+              <a class="commons-search" href="https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&amp;search=${encodeURIComponent(element.name)}" target="_blank" rel="noopener noreferrer">Browse Wikimedia Commons results</a>
               <div class="field-row">
-                <label>Image URL</label>
+                <label>Paste the Commons file page or direct image URL</label>
                 <input type="url" placeholder="https://…" value="${escapeHtml(draft.url)}" data-field="url" data-id="${element.id}" />
               </div>
               <div class="field-grid">
@@ -71,7 +80,7 @@ function render() {
               <button type="button" class="preview-button" data-action="preview" data-id="${element.id}">Preview image</button>
               ${draft.preview ? `<div class="preview"><img src="${escapeHtml(draft.preview)}" alt="Preview for ${escapeHtml(element.name)}" /></div>` : ''}
               <div class="confirm-row">
-                <button type="button" class="confirm-button" data-action="download" data-id="${element.id}">Confirm download</button>
+                <button type="button" class="confirm-button" data-action="download" data-id="${element.id}" ${draft.preview ? '' : 'disabled'}>Confirm download</button>
                 <button type="button" class="add-button" data-action="add" data-id="${element.id}">Add another</button>
               </div>
               <p class="message" data-message="${element.id}"></p>
@@ -89,7 +98,13 @@ root.addEventListener('input', (event) => {
   const field = input.dataset.field
   if (!id || !field) return
   const draft = drafts.get(id) || { url: '', attribution: '', index: 1 }
-  if (field === 'url') draft.url = input.value
+  if (field === 'url') {
+    draft.url = input.value
+    draft.preview = undefined
+    const confirmButton = root.querySelector<HTMLButtonElement>(`button[data-action="download"][data-id="${CSS.escape(id)}"]`)
+    if (confirmButton) confirmButton.disabled = true
+    confirmButton?.closest('.prompt-row')?.querySelector('.preview')?.remove()
+  }
   if (field === 'attribution') draft.attribution = input.value
   if (field === 'index') draft.index = Math.max(1, Number(input.value) || 1)
   drafts.set(id, draft)
@@ -151,6 +166,10 @@ root.addEventListener('click', async (event) => {
     }
 
     if (action === 'download') {
+      if (!draft.preview) {
+        setMessage(id, 'Preview the image before confirming the download.', 'failed')
+        return
+      }
       const replacing = draft.replace === true
       const existing = metadata[id]?.images || []
       if (existing[draft.index - 1] && !replacing) {

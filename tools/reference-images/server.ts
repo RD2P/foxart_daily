@@ -74,8 +74,35 @@ async function validateRemoteUrl(rawUrl: string) {
   return url
 }
 
+async function resolveCommonsFilePage(url: URL) {
+  if (url.hostname !== 'commons.wikimedia.org' || !url.pathname.startsWith('/wiki/File:')) return url
+
+  const title = decodeURIComponent(url.pathname.slice('/wiki/'.length)).replaceAll('_', ' ')
+  const apiUrl = new URL('https://commons.wikimedia.org/w/api.php')
+  apiUrl.searchParams.set('action', 'query')
+  apiUrl.searchParams.set('titles', title)
+  apiUrl.searchParams.set('prop', 'imageinfo')
+  apiUrl.searchParams.set('iiprop', 'url')
+  apiUrl.searchParams.set('format', 'json')
+  apiUrl.searchParams.set('formatversion', '2')
+
+  const response = await fetch(apiUrl, {
+    headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) throw new Error(`Wikimedia Commons returned HTTP ${response.status}`)
+
+  const payload = await response.json() as {
+    query?: { pages?: Array<{ imageinfo?: Array<{ url?: string }> }> }
+  }
+  const imageUrl = payload.query?.pages?.[0]?.imageinfo?.[0]?.url
+  if (!imageUrl) throw new Error('Could not find an original image at that Wikimedia Commons file page')
+  return validateRemoteUrl(imageUrl)
+}
+
 async function fetchValidated(rawUrl: string) {
   let current = await validateRemoteUrl(rawUrl)
+  current = await resolveCommonsFilePage(current)
 
   for (let redirect = 0; redirect < 5; redirect += 1) {
     const response = await fetch(current, {

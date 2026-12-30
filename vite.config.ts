@@ -5,7 +5,6 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { referenceImageToolPlugin } from './tools/reference-images/server.js'
 
 export default defineConfig({
-  base: process.env.GITHUB_PAGES === 'true' ? '/foxart_daily/' : '/',
   plugins: [
     react(),
     tailwindcss(),

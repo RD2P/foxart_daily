@@ -182,11 +182,11 @@ Vite PWA configuration generates a web app manifest and service worker. The serv
 
 The PWA is installable from supporting desktop and mobile browsers.
 
-## GitHub Pages deployment
+## Netlify deployment
 
-The repository includes a GitHub Actions workflow that builds and deploys the app to `https://rd2p.github.io/foxart_daily/` when changes are pushed to `master`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
+The repository includes `netlify.toml` with the production build command and publish directory. Connect the GitHub repository to Netlify, use `master` as the production branch, and let Netlify deploy `dist/` after each push. The app is served from the domain root, so local and production asset paths use Vite's default `/` base.
 
-The Pages build uses the `/foxart_daily/` base path; local development continues to use `/`. Reference images are cached as they are viewed, with a 100-image cap and a 30-day expiration, rather than all being precached during installation. The app shell, manifest icons, and static HTML/CSS/JavaScript remain precached for offline startup.
+The service worker precaches the app shell and icons. Reference images are cached as they are viewed, with a 100-image cap and a 30-day expiration, rather than all being precached during installation.
 
 On iPhone, open the deployed URL in Safari and use **Share → Add to Home Screen**. The app and previously viewed images remain available offline after the first successful load; the image cache is bounded and may be evicted by iOS when device storage is low.
 

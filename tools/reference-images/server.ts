@@ -8,6 +8,10 @@ import sharp from 'sharp'
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 const SUPPORTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+const SEARCH_RETRY_DELAYS_MS = [1000, 2000, 4000]
+const MAX_RETRY_AFTER_MS = 15_000
+
+class WikimediaSearchUnavailableError extends Error {}
 
 interface ReferenceImage {
   path: string
@@ -155,6 +159,104 @@ async function writeMetadata(projectRoot: string, metadata: ReferenceMetadata) {
   await fs.rename(temporary, file)
 }
 
+interface WikimediaPage {
+  title?: string
+  imageinfo?: Array<{ url?: string; thumburl?: string; mime?: string }>
+}
+
+function retryAfterMilliseconds(value: string | null) {
+  if (!value) return 0
+  const seconds = Number(value)
+  const retryAt = Number.isFinite(seconds) ? Date.now() + Math.max(0, seconds) * 1000 : Date.parse(value)
+  if (!Number.isFinite(retryAt)) return 0
+  return Math.min(Math.max(0, retryAt - Date.now()), MAX_RETRY_AFTER_MS)
+}
+
+function wait(milliseconds: number) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
+}
+
+async function searchWikimedia(query: string, offset: number) {
+  const parameters = new URLSearchParams({
+    action: 'query',
+    generator: 'search',
+    gsrsearch: query,
+    gsrnamespace: '6',
+    gsrlimit: '4',
+    prop: 'imageinfo',
+    iiprop: 'url|mime',
+    iiurlwidth: '420',
+    format: 'json',
+    formatversion: '2',
+  })
+  if (offset > 0) parameters.set('gsroffset', String(offset))
+
+  let response: Response
+  let payload: {
+    continue?: { gsroffset?: number }
+    error?: { code?: string; info?: string }
+    query?: { pages?: WikimediaPage[] }
+  }
+  let retryIndex = 0
+
+  while (true) {
+    try {
+      response = await fetch(`https://commons.wikimedia.org/w/api.php?${parameters}`, {
+        headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
+        signal: AbortSignal.timeout(15_000),
+      })
+    } catch (error) {
+      if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
+        throw new WikimediaSearchUnavailableError(error instanceof Error ? error.message : 'Wikimedia Commons search failed')
+      }
+      await wait(SEARCH_RETRY_DELAYS_MS[retryIndex])
+      retryIndex += 1
+      continue
+    }
+
+    if (response.status === 429 || response.status === 503) {
+      if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
+        throw new WikimediaSearchUnavailableError(`Wikimedia Commons is still busy (HTTP ${response.status}). Try again shortly.`)
+      }
+      const delay = Math.max(SEARCH_RETRY_DELAYS_MS[retryIndex], retryAfterMilliseconds(response.headers.get('retry-after')))
+      await wait(delay)
+      retryIndex += 1
+      continue
+    }
+
+    if (!response.ok) throw new Error(`Wikimedia Commons returned HTTP ${response.status}`)
+
+    payload = await response.json() as typeof payload
+    if (!payload.error) break
+    if (payload.error.code !== 'cirrussearch-too-busy-error') {
+      throw new Error(payload.error.info || 'Wikimedia Commons search failed')
+    }
+    if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
+      throw new WikimediaSearchUnavailableError('Wikimedia Commons search is still busy after three retries. Try again shortly.')
+    }
+    const delay = Math.max(SEARCH_RETRY_DELAYS_MS[retryIndex], retryAfterMilliseconds(response.headers.get('retry-after')))
+    await wait(delay)
+    retryIndex += 1
+  }
+
+  const candidates = (payload.query?.pages || []).flatMap((page) => {
+    const image = page.imageinfo?.[0]
+    if (!page.title || !image?.url || !image.thumburl || !SUPPORTED_TYPES.has(image.mime || '')) return []
+
+    try {
+      const fileUrl = new URL(image.url)
+      const thumbnailUrl = new URL(image.thumburl)
+      if (fileUrl.protocol !== 'https:' || fileUrl.hostname !== 'upload.wikimedia.org') return []
+      if (thumbnailUrl.protocol !== 'https:' || !thumbnailUrl.hostname.endsWith('.wikimedia.org')) return []
+      return [{ title: page.title, fileUrl: fileUrl.toString(), thumbnailUrl: thumbnailUrl.toString() }]
+    } catch {
+      return []
+    }
+  })
+
+  return { candidates, nextOffset: payload.continue?.gsroffset ?? null }
+}
+
 function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let data = ''
@@ -194,6 +296,20 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
             json(response, 200, await readMetadata(projectRoot))
           } catch (error) {
             json(response, 500, { error: error instanceof Error ? error.message : 'Could not read status' })
+          }
+          return
+        }
+
+        if (url.pathname === '/__foxart/api/search') {
+          try {
+            const query = url.searchParams.get('q')?.trim() || ''
+            const rawOffset = Number(url.searchParams.get('offset') || 0)
+            if (!query || query.length > 120) throw new Error('Search must be between 1 and 120 characters')
+            if (!Number.isInteger(rawOffset) || rawOffset < 0 || rawOffset > 5000) throw new Error('Invalid search offset')
+            json(response, 200, await searchWikimedia(query, rawOffset))
+          } catch (error) {
+            const status = error instanceof WikimediaSearchUnavailableError ? 503 : 400
+            json(response, status, { error: error instanceof Error ? error.message : 'Wikimedia search failed' })
           }
           return
         }

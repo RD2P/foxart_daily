@@ -110,15 +110,13 @@ Workflow:
 
 1. Start the app with `npm run dev`.
 2. Open the reference manager in a browser.
-3. Click **Browse Wikimedia Commons results** to open the full image search in a new tab.
-4. Open the image you want on Commons and paste either its file page URL or the direct original image URL into the manager.
-5. Click **Preview image** and review the processed preview.
-6. Set the desired image number if adding or replacing a reference.
-7. Click **Confirm download**.
+3. Search Wikimedia Commons using the prompt name or another query.
+4. Click one of the first four thumbnail results to download and save it immediately.
+5. Click **Load more** to fetch another batch of results.
 
-Use **Add another** for additional references. Existing image numbers show a **Replace** action; replacement requires the replace action and confirm step before the file is overwritten.
+Saved images use the next available image number automatically. Existing image numbers show a **Replace** action; after choosing it, click a search result to replace that image. Use **Use an image URL instead** for manual preview and download.
 
-The manager opens Wikimedia Commons' full image search in a separate tab; image selection is manual. A successful local preview is required before confirmation.
+The manager requests up to four supported-format image results at a time from Wikimedia Commons. Thumbnails are displayed in the tool; clicking a result downloads and processes the original image without a separate preview confirmation.
 
 Downloads are:
 

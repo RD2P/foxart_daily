@@ -11,12 +11,23 @@ interface ReferenceMetadata {
   [promptId: string]: { images: ReferenceImage[] }
 }
 
+interface WikimediaCandidate {
+  title: string
+  fileUrl: string
+  thumbnailUrl: string
+}
+
 interface Draft {
   url: string
   attribution: string
   index: number
   preview?: string
   replace?: boolean
+  searchQuery?: string
+  candidates?: WikimediaCandidate[]
+  nextOffset?: number | null
+  searching?: boolean
+  saving?: boolean
 }
 
 const root = document.querySelector<HTMLElement>('#reference-tool')!
@@ -62,27 +73,46 @@ function render() {
               `).join('')}</div>` : ''}
             </div>
             <div class="prompt-editor">
-              <a class="commons-search" href="https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&amp;search=${encodeURIComponent(element.name)}" target="_blank" rel="noopener noreferrer">Browse Wikimedia Commons results</a>
-              <div class="field-row">
-                <label>Paste the Commons file page or direct image URL</label>
-                <input type="url" placeholder="https://…" value="${escapeHtml(draft.url)}" data-field="url" data-id="${element.id}" />
-              </div>
-              <div class="field-grid">
-                <div class="field-row">
-                  <label>Attribution / source name</label>
-                  <input type="text" placeholder="Optional" value="${escapeHtml(draft.attribution)}" data-field="attribution" data-id="${element.id}" />
+              <div class="commons-picker">
+                <label for="search-${element.id}">Search Wikimedia Commons</label>
+                <div class="search-row">
+                  <input id="search-${element.id}" type="search" value="${escapeHtml(draft.searchQuery ?? element.name)}" data-field="search" data-id="${element.id}" ${draft.searching ? 'disabled' : ''} />
+                  <button type="button" class="search-button" data-action="search" data-id="${element.id}" ${draft.searching || draft.saving ? 'disabled' : ''}>Search</button>
                 </div>
+                ${draft.replace ? `<p class="replace-notice">Click an image to replace image ${draft.index}. <button type="button" data-action="cancel-replace" data-id="${element.id}">Cancel</button></p>` : ''}
+                ${draft.candidates?.length ? `<div class="candidate-grid">${draft.candidates.map((candidate, index) => `
+                  <button type="button" class="candidate" data-action="download-result" data-id="${element.id}" data-index="${index}" ${draft.searching || draft.saving ? 'disabled' : ''}>
+                    <img src="${escapeHtml(candidate.thumbnailUrl)}" alt="" loading="lazy" />
+                    <span class="candidate-title">${escapeHtml(candidate.title.replace(/^File:/, ''))}</span>
+                    <span class="candidate-action">${draft.saving ? 'Saving…' : draft.replace ? 'Replace with this' : 'Save image'}</span>
+                  </button>
+                `).join('')}</div>` : ''}
+                ${draft.candidates && !draft.candidates.length ? '<p class="empty-results">No supported images in this batch.</p>' : ''}
+                ${draft.nextOffset !== undefined && draft.nextOffset !== null ? `<button type="button" class="load-more-button" data-action="load-more" data-id="${element.id}" ${draft.searching || draft.saving ? 'disabled' : ''}>${draft.searching ? 'Loading…' : 'Load more'}</button>` : ''}
+              </div>
+              <details class="manual-download">
+                <summary>Use an image URL instead</summary>
                 <div class="field-row">
-                  <label>Image number</label>
-                  <input type="number" min="1" max="20" value="${draft.index}" data-field="index" data-id="${element.id}" />
+                  <label>Commons file page or direct image URL</label>
+                  <input type="url" placeholder="https://…" value="${escapeHtml(draft.url)}" data-field="url" data-id="${element.id}" />
                 </div>
-              </div>
-              <button type="button" class="preview-button" data-action="preview" data-id="${element.id}">Preview image</button>
-              ${draft.preview ? `<div class="preview"><img src="${escapeHtml(draft.preview)}" alt="Preview for ${escapeHtml(element.name)}" /></div>` : ''}
-              <div class="confirm-row">
-                <button type="button" class="confirm-button" data-action="download" data-id="${element.id}" ${draft.preview ? '' : 'disabled'}>Confirm download</button>
-                <button type="button" class="add-button" data-action="add" data-id="${element.id}">Add another</button>
-              </div>
+                <div class="field-grid">
+                  <div class="field-row">
+                    <label>Attribution / source name</label>
+                    <input type="text" placeholder="Optional" value="${escapeHtml(draft.attribution)}" data-field="attribution" data-id="${element.id}" />
+                  </div>
+                  <div class="field-row">
+                    <label>Image number</label>
+                    <input type="number" min="1" max="20" value="${draft.index}" data-field="index" data-id="${element.id}" />
+                  </div>
+                </div>
+                <button type="button" class="preview-button" data-action="preview" data-id="${element.id}">Preview image</button>
+                ${draft.preview ? `<div class="preview"><img src="${escapeHtml(draft.preview)}" alt="Preview for ${escapeHtml(element.name)}" /></div>` : ''}
+                <div class="confirm-row">
+                  <button type="button" class="confirm-button" data-action="download" data-id="${element.id}" ${draft.preview ? '' : 'disabled'}>Confirm download</button>
+                  <button type="button" class="add-button" data-action="add" data-id="${element.id}">Add another</button>
+                </div>
+              </details>
               <p class="message" data-message="${element.id}"></p>
             </div>
           </article>
@@ -105,6 +135,7 @@ root.addEventListener('input', (event) => {
     if (confirmButton) confirmButton.disabled = true
     confirmButton?.closest('.prompt-row')?.querySelector('.preview')?.remove()
   }
+  if (field === 'search') draft.searchQuery = input.value
   if (field === 'attribution') draft.attribution = input.value
   if (field === 'index') draft.index = Math.max(1, Number(input.value) || 1)
   drafts.set(id, draft)
@@ -128,6 +159,14 @@ root.addEventListener('click', async (event) => {
     return
   }
 
+  if (action === 'cancel-replace') {
+    const draft = drafts.get(id) || { url: '', attribution: '', index: 1 }
+    draft.replace = false
+    drafts.set(id, draft)
+    render()
+    return
+  }
+
   if (action === 'add') {
     const existing = metadata[id]?.images || []
     const draft = drafts.get(id) || { url: '', attribution: '', index: existing.length + 1 }
@@ -135,6 +174,85 @@ root.addEventListener('click', async (event) => {
     draft.replace = false
     drafts.set(id, draft)
     render()
+    return
+  }
+
+  if (action === 'search' || action === 'load-more') {
+    const draft = drafts.get(id) || { url: '', attribution: '', index: 1 }
+    const prompt = promptElements.find((element) => element.id === id)
+    const query = draft.searchQuery?.trim() || prompt?.name || ''
+    if (!query) return
+
+    const append = action === 'load-more'
+    const offset = append ? draft.nextOffset : 0
+    if (offset === null || offset === undefined && append) return
+
+    draft.searching = true
+    drafts.set(id, draft)
+    render()
+    setMessage(id, append ? 'Loading more images…' : 'Searching Wikimedia Commons…', 'pending')
+    try {
+      const response = await fetch(`/__foxart/api/search?q=${encodeURIComponent(query)}&offset=${offset || 0}`)
+      const body = await response.json() as { candidates?: WikimediaCandidate[]; nextOffset?: number | null; error?: string }
+      if (!response.ok) throw new Error(body.error || 'Wikimedia search failed')
+      draft.candidates = append ? [...(draft.candidates || []), ...(body.candidates || [])] : body.candidates || []
+      draft.nextOffset = body.nextOffset ?? null
+      draft.searching = false
+      drafts.set(id, draft)
+      render()
+      setMessage(id, draft.candidates.length ? 'Click an image to save it.' : 'No supported images found. Try a different search.', draft.candidates.length ? 'downloaded' : 'failed')
+    } catch (error) {
+      draft.searching = false
+      drafts.set(id, draft)
+      render()
+      setMessage(id, error instanceof Error ? error.message : 'Wikimedia search failed', 'failed')
+    }
+    return
+  }
+
+  if (action === 'download-result') {
+    const draft = drafts.get(id) || { url: '', attribution: '', index: 1 }
+    const candidate = draft.candidates?.[Number(button.dataset.index)]
+    if (!candidate || draft.saving) return
+
+    const existing = metadata[id]?.images || []
+    const replacing = draft.replace === true
+    const index = replacing ? draft.index : existing.length + 1
+    if (existing.some((image) => image.sourceUrl === candidate.fileUrl) && !replacing) {
+      setMessage(id, 'That image is already saved for this prompt.', 'failed')
+      return
+    }
+
+    draft.saving = true
+    drafts.set(id, draft)
+    render()
+    setMessage(id, 'Downloading and processing…', 'pending')
+    try {
+      const response = await fetch('/__foxart/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          promptId: id,
+          sourceUrl: candidate.fileUrl,
+          attribution: candidate.title.replace(/^File:/, ''),
+          replace: replacing,
+          index,
+        }),
+      })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.error || 'Download failed')
+      draft.saving = false
+      draft.replace = false
+      drafts.set(id, draft)
+      await loadStatus()
+      render()
+      setMessage(id, `Saved image ${index}: ${body.path}`, 'downloaded')
+    } catch (error) {
+      draft.saving = false
+      drafts.set(id, draft)
+      render()
+      setMessage(id, error instanceof Error ? error.message : 'Download failed', 'failed')
+    }
     return
   }
 

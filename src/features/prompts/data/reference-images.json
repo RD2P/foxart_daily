@@ -28,5 +28,69 @@
         "attribution": ""
       }
     ]
+  },
+  "goose": {
+    "images": [
+      {
+        "path": "/images/goose-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/39/Domestic_Goose.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:27:42.350Z",
+        "attribution": "Domestic Goose.jpg"
+      },
+      {
+        "path": "/images/goose-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Canada_goose_flight_cropped_and_NR.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:27:44.075Z",
+        "attribution": "Canada goose flight cropped and NR.jpg"
+      }
+    ]
+  },
+  "red-fox": {
+    "images": [
+      {
+        "path": "/images/red-fox-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Alaska_Red_Fox_%28Vulpes_vulpes%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:29:00.626Z",
+        "attribution": "Alaska Red Fox (Vulpes vulpes).jpg"
+      },
+      {
+        "path": "/images/red-fox-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:29:04.342Z",
+        "attribution": "Portrait of a red fox in Rautas fjällurskog.jpg"
+      }
+    ]
+  },
+  "cat": {
+    "images": [
+      {
+        "path": "/images/cat-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Felis_catus-cat_on_snow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:34:08.235Z",
+        "attribution": "Felis catus-cat on snow.jpg"
+      },
+      {
+        "path": "/images/cat-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/72/Cat_playing_with_a_lizard.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:34:10.889Z",
+        "attribution": "Cat playing with a lizard.jpg"
+      }
+    ]
+  },
+  "butterfly": {
+    "images": [
+      {
+        "path": "/images/butterfly-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Monarch_Butterfly_Pink_Zinnia_1800px.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:34:20.563Z",
+        "attribution": "Monarch Butterfly Pink Zinnia 1800px.jpg"
+      },
+      {
+        "path": "/images/butterfly-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Charaxes_brutus_natalensis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-30T20:34:21.877Z",
+        "attribution": "Charaxes brutus natalensis.jpg"
+      }
+    ]
   }
 }

@@ -178,9 +178,17 @@ Downloaded prompt assets and metadata are repository files. They are not fetched
 
 ## PWA behavior
 
-Vite PWA configuration generates a web app manifest and service worker. The service worker precaches JavaScript, CSS, HTML, icons, and bundled images for offline startup after the first visit.
+Vite PWA configuration generates a web app manifest and service worker. The service worker precaches the app shell and icons for offline startup; reference images are cached on demand with a bounded runtime cache.
 
 The PWA is installable from supporting desktop and mobile browsers.
+
+## GitHub Pages deployment
+
+The repository includes a GitHub Actions workflow that builds and deploys the app to `https://rd2p.github.io/foxart_daily/` when changes are pushed to `master`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
+
+The Pages build uses the `/foxart_daily/` base path; local development continues to use `/`. Reference images are cached as they are viewed, with a 100-image cap and a 30-day expiration, rather than all being precached during installation. The app shell, manifest icons, and static HTML/CSS/JavaScript remain precached for offline startup.
+
+On iPhone, open the deployed URL in Safari and use **Share → Add to Home Screen**. The app and previously viewed images remain available offline after the first successful load; the image cache is bounded and may be evicted by iOS when device storage is low.
 
 ## Design direction
 

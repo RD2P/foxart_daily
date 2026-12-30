@@ -6,6 +6,7 @@ interface ReferenceImageIndex {
 }
 
 const referenceImageIndex = referenceImages as ReferenceImageIndex
+const publicAssetPath = (assetPath: string) => `${import.meta.env.BASE_URL}${assetPath.replace(/^\/+/, '')}`
 
 export const promptCategories: PromptCategory[] = [
     'Fruits', 'Animals', 'Landscapes', 'Colours', 'Emotions', 'Architecture',
@@ -102,7 +103,7 @@ export const promptElements: PromptElement[] = [
 ]
 
 export const prompts: ArtPrompt[] = [
-    { id: 'goose-and-shoe', title: 'Goose and Shoe', description: 'Draw a goose interacting with a shoe.', categories: ['Animals', 'Objects'], referenceImagePaths: ['/images/goose-reference.svg'], tags: ['unexpected', 'character', 'objects'] },
+    { id: 'goose-and-shoe', title: 'Goose and Shoe', description: 'Draw a goose interacting with a shoe.', categories: ['Animals', 'Objects'], referenceImagePaths: [publicAssetPath('/images/goose-reference.svg')], tags: ['unexpected', 'character', 'objects'] },
 ]
 
 export function assembleDailyPrompt(date = new Date(), enabledCategories = promptCategories, elementCount = 2): ArtPrompt {
@@ -138,7 +139,7 @@ export function assembleDailyPrompt(date = new Date(), enabledCategories = promp
         `Make a visual study of ${title.toLowerCase()} by changing scale or colour while preserving its character.`,
     ]
 
-    const referenceImagePaths = selected.flatMap((element) => referenceImageIndex[element.id]?.images.map((image) => image.path) || [])
+    const referenceImagePaths = selected.flatMap((element) => referenceImageIndex[element.id]?.images.map((image) => publicAssetPath(image.path)) || [])
 
     return {
         id: `daily-${seed}-${selected.map((element) => element.id).join('-')}`,

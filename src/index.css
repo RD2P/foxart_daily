@@ -1,27 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --text: #243126;
-  --text-h: #243126;
-  --bg: #fffaf0;
-  --border: #d9dfcf;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
+  font: 18px/145% system-ui, 'Segoe UI', sans-serif;
   color-scheme: light;
-  color: var(--text);
-  background: var(--bg);
+  color: #243126;
+  background: #fffaf0;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -40,8 +23,6 @@ body {
 
 * { box-sizing: border-box; }
 button, input, select { font: inherit; }
-button:focus-visible, select:focus-visible { outline: 2px solid #ee6b32; outline-offset: 2px; }
-
 #root {
   width: 100%;
   max-width: none;
@@ -53,14 +34,13 @@ button:focus-visible, select:focus-visible { outline: 2px solid #ee6b32; outline
 
 h1,
 h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  color: #243126;
 }
 
 h1 {
   font-size: 56px;
-  letter-spacing: -1.68px;
   margin: 32px 0;
   @media (max-width: 1024px) {
     font-size: 36px;
@@ -70,27 +50,12 @@ h1 {
 h2 {
   font-size: 24px;
   line-height: 118%;
-  letter-spacing: -0.24px;
   margin: 0 0 8px;
   @media (max-width: 1024px) {
     font-size: 20px;
   }
 }
-p {
-  margin: 0;
-}
+p { margin: 0; }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
+button:focus-visible, select:focus-visible { outline: 2px solid #ee6b32; outline-offset: 2px; }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}

@@ -109,7 +109,16 @@ export const prompts: ArtPrompt[] = [
 export function assembleDailyPrompt(date = new Date(), enabledCategories = promptCategories, elementCount = 2): ArtPrompt {
     const enabledSet = new Set(enabledCategories)
     const pool = promptElements.filter((element) => enabledSet.has(element.category))
-    if (!pool.length) return prompts[0]
+    if (!pool.length) {
+        return {
+            id: 'daily-no-categories',
+            title: 'No prompt available',
+            description: 'Enable at least one prompt category in Settings to get a daily drawing prompt.',
+            categories: [],
+            referenceImagePaths: [],
+            tags: [],
+        }
+    }
 
     const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
     let state = seed || 1
@@ -139,7 +148,13 @@ export function assembleDailyPrompt(date = new Date(), enabledCategories = promp
         `Make a visual study of ${title.toLowerCase()} by changing scale or colour while preserving its character.`,
     ]
 
-    const referenceImagePaths = selected.flatMap((element) => referenceImageIndex[element.id]?.images.map((image) => publicAssetPath(image.path)) || [])
+    const referenceImages = selected.flatMap((element) =>
+        (referenceImageIndex[element.id]?.images || []).map((image) => ({
+            ...image,
+            path: publicAssetPath(image.path),
+        })),
+    )
+    const referenceImagePaths = referenceImages.map((image) => image.path)
 
     return {
         id: `daily-${seed}-${selected.map((element) => element.id).join('-')}`,
@@ -147,6 +162,7 @@ export function assembleDailyPrompt(date = new Date(), enabledCategories = promp
         description: descriptions[Math.floor(random() * descriptions.length)],
         categories,
         referenceImagePaths,
+        referenceImages,
         tags: [...new Set(selected.flatMap((element) => element.tags))].slice(0, 8),
     }
 }

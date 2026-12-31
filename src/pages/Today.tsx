@@ -25,6 +25,7 @@ export function Today() {
   const prompt = getDailyPrompt(new Date(), enabledPromptCategories, promptElementCount)
   const referencePaths = prompt.referenceImagePaths
   const activeReferenceIndex = Math.min(referenceIndex, Math.max(0, referencePaths.length - 1))
+  const activeReference = prompt.referenceImages?.[activeReferenceIndex]
 
   useEffect(() => {
     let cancelled = false
@@ -133,9 +134,9 @@ export function Today() {
         </div>
       </header>
 
-      <section className={showReferenceImages ? 'prompt-card' : 'prompt-card reference-hidden'}>
+      <section className={`${showReferenceImages ? 'prompt-card' : 'prompt-card reference-hidden'}${prompt.categories.length ? '' : ' empty-prompt'}`}>
         <div className="prompt-copy">
-          <p className="category-label">{prompt.categories.join(' · ')}</p>
+          {prompt.categories.length > 0 && <p className="category-label">{prompt.categories.join(' · ')}</p>}
           <h2>{prompt.title}</h2>
           <p className="prompt-description">{prompt.description}</p>
           <div className="prompt-tags">
@@ -194,8 +195,15 @@ export function Today() {
               </div>
             ) : (
               <div className="reference-placeholder">
-                <span>Reference</span>
-                <strong>{String(promptElementCount).padStart(2, '0')}</strong>
+                <span>No reference images available for this prompt.</span>
+              </div>
+            )}
+            {activeReference && (activeReference.attribution || activeReference.sourceUrl) && (
+              <div className="reference-credit">
+                {activeReference.attribution && <span>{activeReference.attribution}</span>}
+                {activeReference.sourceUrl && (
+                  <a href={activeReference.sourceUrl} target="_blank" rel="noreferrer">Source</a>
+                )}
               </div>
             )}
           </div>
@@ -221,11 +229,17 @@ export function Today() {
               type="button"
               disabled={sessionIsOpen}
               className={customDurationOpen || ![5, 10, 15].includes(duration) ? 'duration-button active' : 'duration-button'}
-              onClick={() => setCustomDurationOpen((open) => !open)}
+              onClick={() => {
+                if (!customDurationOpen) setCustomDurationMinutes(String(duration))
+                setCustomDurationOpen(!customDurationOpen)
+              }}
               aria-expanded={customDurationOpen}
               aria-controls="custom-duration-form"
             ><Clock3 size={15} /> Custom</button>
           </div>
+          {!sessionIsOpen && ![5, 10, 15].includes(duration) && (
+            <p className="duration-summary">Selected: {duration} minutes</p>
+          )}
           {customDurationOpen && !sessionIsOpen && (
             <form
               id="custom-duration-form"
@@ -259,11 +273,17 @@ export function Today() {
             type="button"
             className={sessionIsRunning ? 'start-button pause' : 'start-button'}
             onClick={() => { void toggleSession() }}
-            disabled={isLoading}
+            disabled={isLoading || (!prompt.categories.length && !sessionIsOpen)}
             aria-live="polite"
           >
             {sessionIsRunning ? <Pause size={18} fill="currentColor" /> : activeSession?.status === 'paused' ? <Play size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
-            {sessionIsRunning ? `Pause · ${time}` : activeSession?.status === 'paused' ? `Resume · ${time}` : 'Start session'}
+            {!prompt.categories.length && !sessionIsOpen
+              ? 'Choose categories'
+              : sessionIsRunning
+                ? `Pause · ${time}`
+                : activeSession?.status === 'paused'
+                  ? `Resume · ${time}`
+                  : 'Start session'}
           </button>
           {sessionIsOpen && (
             <button type="button" className="finish-button" onClick={() => { void finishSession() }}>

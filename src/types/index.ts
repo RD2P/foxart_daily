@@ -50,6 +50,7 @@ export interface ArtPrompt {
   description: string
   categories: PromptCategory[]
   referenceImagePaths: string[]
+  referenceImages?: ReferenceImageMetadata[]
   tags: string[]
 }
 

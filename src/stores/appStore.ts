@@ -17,15 +17,20 @@ interface AppState {
   togglePromptCategory: (category: PromptCategory) => void
   setEnabledPromptCategories: (categories: PromptCategory[]) => void
   setShowReferenceImages: (show: boolean) => void
+  resetPreferences: () => void
 }
 
-export const useAppStore = create<AppState>()(persist((set) => ({
+const defaultPreferences = {
   page: 'today',
   theme: 'light',
   defaultDuration: 10,
   promptElementCount: 2,
-  enabledPromptCategories: promptCategories,
+  enabledPromptCategories: [...promptCategories],
   showReferenceImages: false,
+} satisfies Pick<AppState, 'page' | 'theme' | 'defaultDuration' | 'promptElementCount' | 'enabledPromptCategories' | 'showReferenceImages'>
+
+export const useAppStore = create<AppState>()(persist((set) => ({
+  ...defaultPreferences,
   setPage: (page) => set({ page }),
   setTheme: (theme) => set({ theme }),
   setDefaultDuration: (defaultDuration) => set({ defaultDuration }),
@@ -40,6 +45,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
   }),
   setEnabledPromptCategories: (enabledPromptCategories) => set({ enabledPromptCategories }),
   setShowReferenceImages: (showReferenceImages) => set({ showReferenceImages }),
+  resetPreferences: () => set({ ...defaultPreferences, enabledPromptCategories: [...promptCategories] }),
 }), {
   name: 'foxart-daily-preferences',
   version: 1,

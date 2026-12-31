@@ -6,7 +6,7 @@ Foxart Daily is an offline-first drawing prompt PWA for local, distraction-free 
 
 The application shell and bright editorial interface are implemented. The prompt library, deterministic prompt assembly, configurable prompt combinations, category filtering, reference-image preference, local session persistence, Activity calendar, Statistics summaries, PWA configuration, and development reference-image tool are implemented.
 
-Automatic cloud backup and account access, and data import/export still need completion before the app is feature-complete. Light and dark appearance selection is available in Settings.
+Automatic cloud backup, account access, and JSON data import/export are not implemented. Settings includes a local reset for drawing sessions and preferences. Light and dark appearance selection is available.
 
 ## Quick start
 
@@ -52,6 +52,10 @@ Common commands:
 - Supports custom session lengths from 1 to 180 minutes
 - Saves active, paused, and completed sessions to IndexedDB
 - Restores an in-progress session after a page refresh
+- Supports pausing, resuming, finishing early, and automatic completion at the target duration
+- Supports reference-image navigation with arrows, pagination dots, and touch swipes
+- Shows available image attribution and a source link; prompts without references have an explicit empty state
+- Shows guidance and disables session start when no prompt categories are enabled
 - Calculates elapsed time from timestamps and shows today's saved total
 
 ### Activity
@@ -67,12 +71,13 @@ Common commands:
 
 ### Settings
 
-- Default drawing duration
+- Default drawing duration: 5, 10, 15, 20, or 30 minutes
 - Light and dark appearance preference
 - 1–5 prompt elements per daily prompt
-- Prompt category enable/disable controls
+- Prompt category enable/disable controls, including select all and deselect all
 - Reference-image visibility
-- Planned JSON export/import and full application reset
+- Full application reset clears local sessions and preferences after confirmation
+- JSON export/import are deferred
 
 ## Prompt system
 

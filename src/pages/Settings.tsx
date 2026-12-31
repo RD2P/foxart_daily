@@ -1,4 +1,6 @@
-import { Download, Moon, RotateCcw, Sun, Upload } from 'lucide-react'
+import { useState } from 'react'
+import { Moon, RotateCcw, Sun } from 'lucide-react'
+import { db } from '../database/db'
 import { useAppStore } from '../stores/appStore'
 import { promptCategories } from '../features/prompts/prompts'
 
@@ -9,9 +11,26 @@ export function Settings() {
     enabledPromptCategories, togglePromptCategory,
     setEnabledPromptCategories,
     showReferenceImages, setShowReferenceImages,
+    resetPreferences,
   } = useAppStore()
+  const [isResetting, setIsResetting] = useState(false)
+  const [resetError, setResetError] = useState('')
 
   const allCategoriesSelected = promptCategories.every((category) => enabledPromptCategories.includes(category))
+
+  const resetApplication = async () => {
+    if (!window.confirm('Permanently remove all drawing sessions and reset preferences? This cannot be undone.')) return
+    setIsResetting(true)
+    setResetError('')
+    try {
+      await db.sessions.clear()
+      resetPreferences()
+    } catch {
+      setResetError('The application could not be reset. Please try again.')
+    } finally {
+      setIsResetting(false)
+    }
+  }
 
   return (
     <div className="page">
@@ -38,18 +57,18 @@ export function Settings() {
           </div>
         </section>
 
-        <section className="settings-row">
-          <div><h2>Application data</h2><p>Keep a backup or restore a previous export</p></div>
-          <div className="data-actions">
-            <button type="button"><Download size={16} /> Export</button>
-            <button type="button"><Upload size={16} /> Import</button>
-          </div>
-        </section>
-
         <section className="settings-row danger-row">
           <div><h2>Reset application</h2><p>Permanently remove sessions and preferences</p></div>
-          <button type="button" className="reset-button"><RotateCcw size={16} /> Reset</button>
+          <button
+            type="button"
+            className="reset-button"
+            disabled={isResetting}
+            onClick={() => { void resetApplication() }}
+          >
+            <RotateCcw size={16} /> {isResetting ? 'Resetting…' : 'Reset'}
+          </button>
         </section>
+        {resetError && <p className="settings-error" role="alert">{resetError}</p>}
 
         <section className="settings-row prompt-combination-row">
           <div><h2>Prompt combination</h2><p>Choose how many prompt elements to combine</p></div>

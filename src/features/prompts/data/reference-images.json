@@ -688,5 +688,47 @@
         "attribution": "Egon Schiele - Small Tree in Late Autumn - Google Art Project.jpg"
       }
     ]
+  },
+  "spring": {
+    "images": [
+      {
+        "path": "/images/spring-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/02/Kuo_Hsi_002.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:46:57.295Z",
+        "attribution": "Kuo Hsi 002.jpg"
+      },
+      {
+        "path": "/images/spring-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Guo_Xi_Early_Spring.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:47:02.414Z",
+        "attribution": "Guo Xi Early Spring.jpg"
+      }
+    ]
+  },
+  "winter": {
+    "images": [
+      {
+        "path": "/images/winter-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/Deep_winter_Jan_2009_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:47:37.397Z",
+        "attribution": "Deep winter Jan 2009 - panoramio.jpg"
+      },
+      {
+        "path": "/images/winter-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Deep_Winter_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:47:42.810Z",
+        "attribution": "Deep Winter - panoramio.jpg"
+      }
+    ]
+  },
+  "blue-hour": {
+    "images": [
+      {
+        "path": "/images/blue-hour-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Hazy_blue_hour_in_Grand_Canyon.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:48:02.517Z",
+        "attribution": "Hazy blue hour in Grand Canyon.JPG"
+      }
+    ]
   }
 }

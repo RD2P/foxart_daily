@@ -209,8 +209,7 @@
   --danger: #9d4939;
   color-scheme: light;
   min-height: 100svh;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  display: block;
   color: var(--ink);
   background: var(--paper);
 }
@@ -239,24 +238,27 @@
   color-scheme: dark;
 }
 
-.sidebar {
+.topbar {
   position: sticky;
   top: 0;
-  height: 100svh;
-  padding: 36px 24px 28px;
-  border-right: 1px solid var(--line);
+  z-index: 20;
+  min-height: 68px;
+  padding: 10px clamp(18px, 5vw, 54px);
+  border-bottom: 1px solid var(--line);
+  background: var(--nav-bg);
+  backdrop-filter: blur(12px);
   display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
 .brand { border: 0; background: none; color: var(--ink); display: flex; align-items: center; gap: 11px; font-family: Georgia, serif; font-size: 21px; padding: 0; cursor: pointer; }
 .brand-mark { width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: var(--yellow); }
-.side-nav { display: flex; flex-direction: column; gap: 4px; margin-top: 70px; }
-.nav-item { border: 0; background: transparent; color: var(--muted); height: 44px; border-radius: 6px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; cursor: pointer; }
-.nav-item:hover, .nav-item.active { color: var(--ink); background: var(--selected-bg); }
-.nav-item.active { box-shadow: inset 3px 0 var(--orange); }
-.sidebar-note { margin-top: auto; color: var(--muted); font-family: Georgia, serif; font-size: 12px; line-height: 1.6; max-width: 150px; }
+.top-nav { display: flex; align-items: center; gap: 5px; }
+.top-nav-item { min-height: 42px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; font-size: 13px; cursor: pointer; }
+.top-nav-item:hover, .top-nav-item.active { color: var(--ink); background: var(--selected-bg); }
+.top-nav-item.active { box-shadow: inset 0 -3px var(--orange); }
 
 .main-content { min-width: 0; }
 .page { max-width: 1050px; margin: 0 auto; padding: 48px 54px 70px; box-sizing: border-box; }
@@ -351,10 +353,6 @@
 .theme-toggle button.active { background: var(--green); border-color: var(--green); color: white; }
 .data-actions button:hover { border-color: var(--yellow); background: var(--tag-bg); }
 .reset-button { color: var(--danger); }
-.mobile-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: 68px; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--nav-bg); border-top: 1px solid var(--line); backdrop-filter: blur(12px); }
-.mobile-nav-item { border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; }
-.mobile-nav-item.active { color: var(--terracotta); background: var(--selected-bg); }
-
 .combination-toggle { display: flex; gap: 6px; }
 .combination-toggle button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 4px; background: var(--control-bg); color: var(--muted); cursor: pointer; }
 .combination-toggle button.active { background: var(--yellow); border-color: #e2ad24; color: var(--ink); }
@@ -371,9 +369,9 @@
 .category-toggles button.active { background: var(--selected-bg); border-color: var(--orange); color: var(--ink); }
 
 @media (max-width: 760px) {
-  .app-shell { display: block; }
-  .sidebar { display: none; }
-  .main-content { padding-bottom: 76px; }
+  .topbar { flex-direction: column; align-items: stretch; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 8px; }
+  .top-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .top-nav-item { min-width: 0; min-height: 48px; flex-direction: column; gap: 3px; padding: 2px; font-size: 10px; }
   .page { padding: 28px 18px 40px; }
   .page-header { min-height: 72px; margin-bottom: 18px; flex-wrap: wrap; }
   .page-header h1 { font-size: 42px; }

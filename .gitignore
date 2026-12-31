@@ -30,3 +30,4 @@ src/features/prompts/data/reference-images.json.*.tmp
 *.njsproj
 *.sln
 *.sw?
+*.egg-info/

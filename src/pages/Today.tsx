@@ -25,7 +25,6 @@ export function Today() {
   const prompt = getDailyPrompt(new Date(), enabledPromptCategories, promptElementCount)
   const referencePaths = prompt.referenceImagePaths
   const activeReferenceIndex = Math.min(referenceIndex, Math.max(0, referencePaths.length - 1))
-  const activeReference = prompt.referenceImages?.[activeReferenceIndex]
 
   useEffect(() => {
     let cancelled = false
@@ -196,14 +195,6 @@ export function Today() {
             ) : (
               <div className="reference-placeholder">
                 <span>No reference images available for this prompt.</span>
-              </div>
-            )}
-            {activeReference && (activeReference.attribution || activeReference.sourceUrl) && (
-              <div className="reference-credit">
-                {activeReference.attribution && <span>{activeReference.attribution}</span>}
-                {activeReference.sourceUrl && (
-                  <a href={activeReference.sourceUrl} target="_blank" rel="noreferrer">Source</a>
-                )}
               </div>
             )}
           </div>

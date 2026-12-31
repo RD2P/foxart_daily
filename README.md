@@ -54,7 +54,7 @@ Common commands:
 - Restores an in-progress session after a page refresh
 - Supports pausing, resuming, finishing early, and automatic completion at the target duration
 - Supports reference-image navigation with arrows, pagination dots, and touch swipes
-- Shows available image attribution and a source link; prompts without references have an explicit empty state
+- Prompts without references have an explicit empty state
 - Shows guidance and disables session start when no prompt categories are enabled
 - Calculates elapsed time from timestamps and shows today's saved total
 

@@ -7,8 +7,11 @@ export function Settings() {
     theme, setTheme, defaultDuration, setDefaultDuration,
     promptElementCount, setPromptElementCount,
     enabledPromptCategories, togglePromptCategory,
+    setEnabledPromptCategories,
     showReferenceImages, setShowReferenceImages,
   } = useAppStore()
+
+  const allCategoriesSelected = promptCategories.every((category) => enabledPromptCategories.includes(category))
 
   return (
     <div className="page">
@@ -76,7 +79,16 @@ export function Settings() {
         </section>
 
         <section className="prompt-category-section">
-          <div><h2>Prompt categories</h2><p>Enable subjects and ideas you want to draw</p></div>
+          <div className="category-section-header">
+            <div><h2>Prompt categories</h2><p>Enable subjects and ideas you want to draw</p></div>
+            <button
+              type="button"
+              className="category-select-all"
+              onClick={() => setEnabledPromptCategories(allCategoriesSelected ? [] : [...promptCategories])}
+              aria-pressed={allCategoriesSelected}
+            >{allCategoriesSelected ? 'Deselect all' : 'Select all'}</button>
+          </div>
+
           <div className="category-toggles">
             {promptCategories.map((category) => {
               const enabled = enabledPromptCategories.includes(category)

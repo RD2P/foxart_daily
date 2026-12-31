@@ -15,6 +15,7 @@ interface AppState {
   setDefaultDuration: (minutes: number) => void
   setPromptElementCount: (count: number) => void
   togglePromptCategory: (category: PromptCategory) => void
+  setEnabledPromptCategories: (categories: PromptCategory[]) => void
   setShowReferenceImages: (show: boolean) => void
 }
 
@@ -37,6 +38,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
         : [...state.enabledPromptCategories, category],
     }
   }),
+  setEnabledPromptCategories: (enabledPromptCategories) => set({ enabledPromptCategories }),
   setShowReferenceImages: (showReferenceImages) => set({ showReferenceImages }),
 }), {
   name: 'foxart-daily-preferences',

@@ -33,15 +33,43 @@ interface Draft {
   saving?: boolean
 }
 
+interface AutomationStatus {
+  status: 'idle' | 'running' | 'paused' | 'completed'
+  targets: Array<{
+    promptId: string
+    name: string
+    status: 'pending' | 'active' | 'complete' | 'exhausted'
+    savedCount: number
+    failedCount: number
+    lastError?: string
+  }>
+  currentPromptId: string | null
+  imagesSaved: number
+  message: string
+  lastError?: string
+  pauseRequested?: boolean
+}
+
 const root = document.querySelector<HTMLElement>('#reference-tool')!
 
 let metadata: ReferenceMetadata = {}
 const drafts = new Map<string, Draft>()
+let automationStatus: AutomationStatus | undefined
+let automationError = ''
+let automationPoll: number | undefined
 
 async function loadStatus() {
   const response = await fetch('/__foxart/api/status')
   if (!response.ok) throw new Error('Could not load reference status')
   metadata = await response.json()
+}
+
+async function loadAutomationStatus() {
+  const response = await fetch('/__foxart/api/automation/status')
+  const body = await response.json() as AutomationStatus | { error?: string }
+  if (!response.ok) throw new Error((body as { error?: string }).error || 'Could not load automation status')
+  automationStatus = body as AutomationStatus
+  automationError = ''
 }
 
 function escapeHtml(value: string) {
@@ -56,12 +84,89 @@ function formatFileSize(sizeBytes: number) {
     : `${Math.max(1, Math.round(sizeBytes / 1024))} KB`
 }
 
+function renderAutomationPanel() {
+  const status = automationStatus
+  const totalTargets = status?.targets.length ?? 0
+  const finishedTargets = status?.targets.filter((target) => target.status === 'complete' || target.status === 'exhausted').length ?? 0
+  const failedCandidates = status?.targets.reduce((total, target) => total + target.failedCount, 0) ?? 0
+  const target = status?.targets.find((item) => item.promptId === status.currentPromptId)
+  const progressMaximum = Math.max(1, totalTargets * 2)
+  const progressValue = Math.min(status?.imagesSaved ?? 0, progressMaximum)
+  const action = status?.status === 'running'
+    ? 'pause'
+    : status?.status === 'paused'
+      ? 'resume'
+      : 'start'
+  const actionLabel = status?.status === 'running'
+    ? status.pauseRequested ? 'Pausing…' : 'Pause'
+    : status?.status === 'paused'
+      ? 'Resume'
+      : 'Find missing images'
+
+  return `
+    <section class="automation-panel" aria-live="polite">
+      <div class="automation-heading">
+        <div><p class="panel-kicker">AUTOMATIC COLLECTION</p><h2>Fill prompts with no images</h2></div>
+        <button type="button" class="automation-action" data-action="automation-${action}" ${!status || automationError || status.pauseRequested ? 'disabled' : ''}>${actionLabel}</button>
+      </div>
+      <p class="automation-message ${automationError || status?.lastError ? 'automation-error' : ''}">${escapeHtml(automationError || status?.lastError || status?.message || 'Each Wikimedia request is paced by 10 seconds. Manual search and replacement remain available below.')}</p>
+      ${status && totalTargets ? `
+        <div class="automation-progress-row">
+          <progress max="${progressMaximum}" value="${progressValue}"></progress>
+          <span>${status.imagesSaved} / ${totalTargets * 2} images</span>
+        </div>
+        <div class="automation-details">
+          <span>${finishedTargets} / ${totalTargets} prompts finished</span>
+          ${target ? `<span>Working on ${escapeHtml(target.name)}</span>` : ''}
+          ${failedCandidates ? `<span>${failedCandidates} candidate${failedCandidates === 1 ? '' : 's'} skipped</span>` : ''}
+        </div>
+      ` : ''}
+    </section>
+  `
+}
+
+function updateAutomationPanel() {
+  const current = root.querySelector('.automation-panel')
+  if (current) current.outerHTML = renderAutomationPanel()
+}
+
+function syncAutomationPolling() {
+  if (automationStatus?.status === 'running') {
+    if (automationPoll === undefined) {
+      automationPoll = window.setInterval(() => { void pollAutomationStatus() }, 2000)
+    }
+    return
+  }
+  if (automationPoll !== undefined) {
+    window.clearInterval(automationPoll)
+    automationPoll = undefined
+  }
+}
+
+async function pollAutomationStatus() {
+  const previousStatus = automationStatus?.status
+  try {
+    await loadAutomationStatus()
+    syncAutomationPolling()
+    if (previousStatus === 'running' && automationStatus?.status !== 'running') {
+      await loadStatus()
+      render()
+      return
+    }
+    updateAutomationPanel()
+  } catch (error) {
+    automationError = error instanceof Error ? error.message : 'Could not refresh automation status'
+    updateAutomationPanel()
+  }
+}
+
 function render() {
   root.innerHTML = `
     <header class="dev-header">
       <div><p>FOXART · LOCAL TOOL</p><h1>Reference images</h1></div>
       <span>${promptElements.length} prompt elements</span>
     </header>
+    ${renderAutomationPanel()}
     <div class="tool-layout">
       ${promptElements.map((element) => {
         const draft = drafts.get(element.id) || { url: '', attribution: '', index: 1 }
@@ -158,6 +263,26 @@ root.addEventListener('click', async (event) => {
 
   const action = button.dataset.action
   const id = button.dataset.id
+
+  if (action?.startsWith('automation-')) {
+    const operation = action.slice('automation-'.length)
+    const endpoint = operation === 'start' ? 'start' : operation === 'pause' ? 'pause' : 'resume'
+    button.disabled = true
+    try {
+      const response = await fetch(`/__foxart/api/automation/${endpoint}`, { method: 'POST' })
+      const body = await response.json() as AutomationStatus | { error?: string }
+      if (!response.ok) throw new Error((body as { error?: string }).error || 'Automation request failed')
+      automationStatus = body as AutomationStatus
+      automationError = ''
+      syncAutomationPolling()
+      updateAutomationPanel()
+    } catch (error) {
+      automationError = error instanceof Error ? error.message : 'Automation request failed'
+      updateAutomationPanel()
+    }
+    return
+  }
+
   if (!id) return
 
   if (action === 'replace') {
@@ -365,6 +490,17 @@ function setMessage(id: string, text: string, state: 'pending' | 'downloaded' | 
   }
 }
 
-loadStatus().then(() => render()).catch((error) => {
-  root.innerHTML = `<p class="fatal">${escapeHtml(error instanceof Error ? error.message : 'Tool failed to start')}</p>`
-})
+Promise.all([loadStatus(), loadAutomationStatus()])
+  .then(() => {
+    render()
+    syncAutomationPolling()
+  })
+  .catch(async (error) => {
+    try {
+      await loadStatus()
+      automationError = error instanceof Error ? error.message : 'Could not load automation status'
+      render()
+    } catch (statusError) {
+      root.innerHTML = `<p class="fatal">${escapeHtml(statusError instanceof Error ? statusError.message : 'Tool failed to start')}</p>`
+    }
+  })

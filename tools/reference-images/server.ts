@@ -2,19 +2,26 @@ import dns from 'node:dns/promises'
 import fs from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin, ViteDevServer } from 'vite'
 import sharp from 'sharp'
+import {
+  AutomationPersistenceError,
+  ReferenceImageAutomation,
+  type AutomationState,
+} from './automation.js'
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 const SUPPORTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
 const SEARCH_RETRY_DELAYS_MS = [500, 1000, 2000]
-const MAX_RETRY_AFTER_MS = 15_000
 const SEARCH_BATCH_SIZE = 20
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000
 const SEARCH_CACHE_MAX_ENTRIES = 64
 
 class WikimediaSearchUnavailableError extends Error {}
+
+type BeforeExternalRequest = () => Promise<void>
 
 interface ReferenceImage {
   path: string
@@ -81,7 +88,7 @@ async function validateRemoteUrl(rawUrl: string) {
   return url
 }
 
-async function resolveCommonsFilePage(url: URL) {
+async function resolveCommonsFilePage(url: URL, beforeRequest?: BeforeExternalRequest) {
   if (url.hostname !== 'commons.wikimedia.org' || !url.pathname.startsWith('/wiki/File:')) return url
 
   const title = decodeURIComponent(url.pathname.slice('/wiki/'.length)).replaceAll('_', ' ')
@@ -93,10 +100,11 @@ async function resolveCommonsFilePage(url: URL) {
   apiUrl.searchParams.set('format', 'json')
   apiUrl.searchParams.set('formatversion', '2')
 
-  const response = await fetch(apiUrl, {
+  await beforeRequest?.()
+  const response = await fetchWithRetry(apiUrl, {
     headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
     signal: AbortSignal.timeout(15_000),
-  })
+  }, beforeRequest)
   if (!response.ok) throw new Error(`Wikimedia Commons returned HTTP ${response.status}`)
 
   const payload = await response.json() as {
@@ -107,16 +115,16 @@ async function resolveCommonsFilePage(url: URL) {
   return validateRemoteUrl(imageUrl)
 }
 
-async function fetchValidated(rawUrl: string) {
+async function fetchValidated(rawUrl: string, beforeRequest?: BeforeExternalRequest) {
   let current = await validateRemoteUrl(rawUrl)
-  current = await resolveCommonsFilePage(current)
+  current = await resolveCommonsFilePage(current, beforeRequest)
 
   for (let redirect = 0; redirect < 5; redirect += 1) {
-    const response = await fetch(current, {
+    const response = await fetchWithRetry(current, {
       redirect: 'manual',
       headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
       signal: AbortSignal.timeout(20_000),
-    })
+    }, beforeRequest)
 
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location')
@@ -146,20 +154,346 @@ async function fetchValidated(rawUrl: string) {
   throw new Error('Too many redirects')
 }
 
-async function readMetadata(projectRoot: string): Promise<ReferenceMetadata> {
+export async function readMetadata(projectRoot: string): Promise<ReferenceMetadata> {
   const file = path.join(projectRoot, 'src/features/prompts/data/reference-images.json')
+  let contents: string
   try {
-    return JSON.parse(await fs.readFile(file, 'utf8')) as ReferenceMetadata
-  } catch {
-    return {}
+    contents = await fs.readFile(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+    throw error
   }
+  const parsed = JSON.parse(contents) as unknown
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Reference image metadata must be a JSON object')
+  }
+  for (const [promptId, value] of Object.entries(parsed)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(promptId) || !value || typeof value !== 'object') {
+      throw new Error('Reference image metadata contains an invalid prompt entry')
+    }
+    const images = (value as { images?: unknown }).images
+    if (!Array.isArray(images) || images.some((image) => (
+      !image
+      || typeof image !== 'object'
+      || typeof (image as ReferenceImage).path !== 'string'
+      || typeof (image as ReferenceImage).sourceUrl !== 'string'
+      || typeof (image as ReferenceImage).downloadedAt !== 'string'
+      || typeof (image as ReferenceImage).attribution !== 'string'
+    ))) {
+      throw new Error(`Reference image metadata for ${promptId} is invalid`)
+    }
+  }
+  return parsed as ReferenceMetadata
 }
 
 async function writeMetadata(projectRoot: string, metadata: ReferenceMetadata) {
   const file = path.join(projectRoot, 'src/features/prompts/data/reference-images.json')
-  const temporary = `${file}.tmp`
+  const temporary = `${file}.${randomUUID()}.tmp`
   await fs.writeFile(temporary, `${JSON.stringify(metadata, null, 2)}\n`, 'utf8')
   await fs.rename(temporary, file)
+}
+
+async function readAutomationState(projectRoot: string): Promise<AutomationState | undefined> {
+  const file = path.join(projectRoot, 'tools/reference-images/automation-state.local')
+  let contents: string
+  try {
+    contents = await fs.readFile(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+  const state = JSON.parse(contents) as AutomationState
+  if (
+    !state
+    || state.version !== 1
+    || !['idle', 'running', 'paused', 'completed'].includes(state.status)
+    || !Array.isArray(state.targets)
+  ) {
+    throw new Error('The saved automation checkpoint is invalid')
+  }
+  return state
+}
+
+async function writeAutomationState(projectRoot: string, state: AutomationState) {
+  const file = path.join(projectRoot, 'tools/reference-images/automation-state.local')
+  const temporary = path.join(projectRoot, 'tools/reference-images', `automation-state.${randomUUID()}.tmp.local`)
+  await fs.writeFile(temporary, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+  await fs.rename(temporary, file)
+}
+
+export function createMetadataWriteLock() {
+  let queue = Promise.resolve()
+  return function withMetadataWriteLock<T>(operation: () => Promise<T>): Promise<T> {
+    const result = queue.then(operation, operation)
+    queue = result.then(() => undefined, () => undefined)
+    return result
+  }
+}
+
+interface SaveImageOptions {
+  promptId: string
+  sourceUrl: string
+  attribution: string
+  replace?: boolean
+  index?: number
+  automationJobId?: string
+}
+
+interface AutomationImageMarker {
+  jobId: string
+  promptId: string
+  index: number
+  sourceUrl: string
+  attribution: string
+  downloadedAt: string
+  filename: string
+}
+
+type MetadataWriteLock = ReturnType<typeof createMetadataWriteLock>
+
+async function pathExists(file: string) {
+  try {
+    await fs.access(file)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
+
+async function findNextImageIndex(projectRoot: string, promptId: string, images: ReferenceImage[]) {
+  const imageDirectory = path.join(projectRoot, 'public/images')
+  let files: string[]
+  try {
+    files = await fs.readdir(imageDirectory)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    files = []
+  }
+  const used = new Set<number>()
+  for (const image of images) {
+    const match = path.basename(image.path).match(new RegExp(`^${promptId}-(\\d+)\\.webp$`, 'i'))
+    if (match) used.add(Number(match[1]))
+  }
+  for (const filename of files) {
+    const match = filename.match(new RegExp(`^${promptId}-(\\d+)\\.webp$`, 'i'))
+    if (match) used.add(Number(match[1]))
+  }
+  for (let index = 1; index <= 9999; index += 1) {
+    if (!used.has(index)) return index
+  }
+  throw new Error(`No image slots remain for ${promptId}`)
+}
+
+async function findAutomationMarker(
+  projectRoot: string,
+  jobId: string,
+  promptId: string,
+  sourceUrl: string,
+) {
+  const imageDirectory = path.join(projectRoot, 'public/images')
+  let files: string[]
+  try {
+    files = await fs.readdir(imageDirectory)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+  const suffix = `.automation-${jobId}.pending`
+  for (const filename of files.filter((entry) => entry.endsWith(suffix))) {
+    const markerFile = path.join(imageDirectory, filename)
+    try {
+      const marker = JSON.parse(await fs.readFile(markerFile, 'utf8')) as AutomationImageMarker
+      if (marker.jobId === jobId && marker.promptId === promptId && marker.sourceUrl === sourceUrl) {
+        return { marker, markerFile, imageDirectory }
+      }
+    } catch {
+      continue
+    }
+  }
+  return undefined
+}
+
+async function recoverAutomationImage(
+  projectRoot: string,
+  metadata: ReferenceMetadata,
+  jobId: string,
+  promptId: string,
+  sourceUrl: string,
+) {
+  const found = await findAutomationMarker(projectRoot, jobId, promptId, sourceUrl)
+  if (!found) return undefined
+  const { marker, markerFile, imageDirectory } = found
+  if (
+    marker.filename !== `${promptId}-${String(marker.index).padStart(2, '0')}.webp`
+    || !Number.isInteger(marker.index)
+    || marker.index < 1
+  ) {
+    return undefined
+  }
+
+  const destination = path.join(imageDirectory, marker.filename)
+  const staging = `${destination}.automation-${jobId}.tmp`
+  if (!await pathExists(destination)) {
+    if (!await pathExists(staging)) {
+      await fs.unlink(markerFile)
+      return undefined
+    }
+    await fs.rename(staging, destination)
+  } else if (await pathExists(staging)) {
+    await fs.unlink(staging)
+  }
+
+  const existing = metadata[promptId]?.images || []
+  const savedSource = existing.find((image) => image.sourceUrl === sourceUrl)
+  if (savedSource) {
+    await fs.unlink(markerFile)
+    return savedSource
+  }
+  if (existing.some((image) => image.path === `/images/${marker.filename}`)) {
+    throw new AutomationPersistenceError('The recovery image slot is already used by another source')
+  }
+
+  const entry: ReferenceImage = {
+    path: `/images/${marker.filename}`,
+    sourceUrl: marker.sourceUrl,
+    downloadedAt: marker.downloadedAt,
+    attribution: marker.attribution,
+  }
+  metadata[promptId] = { images: [...existing, entry] }
+  await writeMetadata(projectRoot, metadata)
+  await fs.unlink(markerFile)
+  return entry
+}
+
+export async function saveReferenceImage(
+  projectRoot: string,
+  options: SaveImageOptions,
+  withWriteLock: MetadataWriteLock,
+  beforeRequest?: BeforeExternalRequest,
+): Promise<ReferenceImage> {
+  const { promptId, sourceUrl, attribution, automationJobId } = options
+  const recovered = await withWriteLock(async () => {
+    let metadata: ReferenceMetadata
+    try {
+      metadata = await readMetadata(projectRoot)
+    } catch (error) {
+      if (automationJobId) throw new AutomationPersistenceError(error instanceof Error ? error.message : 'Could not read image metadata')
+      throw error
+    }
+    if (automationJobId) {
+      try {
+        const repaired = await recoverAutomationImage(projectRoot, metadata, automationJobId, promptId, sourceUrl)
+        if (repaired) return repaired
+      } catch (error) {
+        throw error instanceof AutomationPersistenceError
+          ? error
+          : new AutomationPersistenceError(error instanceof Error ? error.message : 'Could not recover image write')
+      }
+    }
+    const existing = metadata[promptId]?.images.find((entry) => entry.sourceUrl === sourceUrl)
+    if (existing) {
+      if (automationJobId || options.replace) return existing
+      throw new Error('This source URL is already associated with this prompt')
+    }
+    return undefined
+  })
+  if (recovered) return recovered
+
+  const image = await fetchValidated(sourceUrl, beforeRequest)
+  const processed = await sharp(image.buffer)
+    .rotate()
+    .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, effort: 6 })
+    .toBuffer()
+
+  return withWriteLock(async () => {
+    let metadata: ReferenceMetadata
+    try {
+      metadata = await readMetadata(projectRoot)
+    } catch (error) {
+      if (automationJobId) throw new AutomationPersistenceError(error instanceof Error ? error.message : 'Could not read image metadata')
+      throw error
+    }
+    const existing = metadata[promptId]?.images || []
+    const existingSource = existing.find((entry) => entry.sourceUrl === sourceUrl)
+    if (existingSource) {
+      if (automationJobId || options.replace) return existingSource
+      throw new Error('This source URL is already associated with this prompt')
+    }
+
+    if (automationJobId) {
+      try {
+        const repaired = await recoverAutomationImage(projectRoot, metadata, automationJobId, promptId, sourceUrl)
+        if (repaired) return repaired
+      } catch (error) {
+        throw error instanceof AutomationPersistenceError
+          ? error
+          : new AutomationPersistenceError(error instanceof Error ? error.message : 'Could not recover image write')
+      }
+    }
+
+    let targetIndex = options.index || existing.length + 1
+    if (automationJobId) {
+      try {
+        targetIndex = await findNextImageIndex(projectRoot, promptId, existing)
+      } catch (error) {
+        throw new AutomationPersistenceError(error instanceof Error ? error.message : 'Could not choose an image slot')
+      }
+    }
+    const filename = `${promptId}-${String(targetIndex).padStart(2, '0')}.webp`
+    const imageDirectory = path.join(projectRoot, 'public/images')
+    const destination = path.join(imageDirectory, filename)
+    if (!options.replace && await pathExists(destination)) {
+      if (automationJobId) throw new AutomationPersistenceError(`Image slot ${filename} already exists`)
+      throw new Error('The destination image exists. Confirm replacement to overwrite it.')
+    }
+
+    const entry: ReferenceImage = {
+      path: `/images/${filename}`,
+      sourceUrl,
+      downloadedAt: new Date().toISOString(),
+      attribution,
+    }
+    await fs.mkdir(imageDirectory, { recursive: true })
+
+    try {
+      if (automationJobId) {
+        const staging = `${destination}.automation-${automationJobId}.tmp`
+        const markerFile = `${destination}.automation-${automationJobId}.pending`
+        const marker: AutomationImageMarker = {
+          jobId: automationJobId,
+          promptId,
+          index: targetIndex,
+          sourceUrl,
+          attribution,
+          downloadedAt: entry.downloadedAt,
+          filename,
+        }
+        await fs.writeFile(staging, processed)
+        await fs.writeFile(`${markerFile}.tmp`, `${JSON.stringify(marker)}\n`, 'utf8')
+        await fs.rename(`${markerFile}.tmp`, markerFile)
+        await fs.rename(staging, destination)
+      } else {
+        const staging = `${destination}.${randomUUID()}.tmp`
+        await fs.writeFile(staging, processed)
+        await fs.rename(staging, destination)
+      }
+
+      const nextImages = [...existing]
+      if (options.replace && options.index) nextImages[options.index - 1] = entry
+      else nextImages[targetIndex - 1] = entry
+      metadata[promptId] = { images: nextImages.filter(Boolean) }
+      await writeMetadata(projectRoot, metadata)
+      if (automationJobId) await fs.unlink(`${destination}.automation-${automationJobId}.pending`)
+      return entry
+    } catch (error) {
+      if (automationJobId) {
+        throw new AutomationPersistenceError(error instanceof Error ? error.message : 'Could not save automation image')
+      }
+      throw error
+    }
+  })
 }
 
 interface WikimediaPage {
@@ -175,19 +509,47 @@ interface WikimediaSearchResult {
 
 const searchCache = new Map<string, { expiresAt: number; result: WikimediaSearchResult }>()
 
-function retryAfterMilliseconds(value: string | null) {
+function wait(milliseconds: number) {
+  return new Promise<void>((resolve) => {
+    let remaining = Math.max(0, milliseconds)
+    const schedule = () => {
+      const interval = Math.min(remaining, 2_147_000_000)
+      setTimeout(() => {
+        remaining -= interval
+        if (remaining > 0) schedule()
+        else resolve()
+      }, interval)
+    }
+    schedule()
+  })
+}
+
+async function fetchWithRetry(
+  input: string | URL,
+  init: RequestInit,
+  beforeRequest?: BeforeExternalRequest,
+) {
+  let retryIndex = 0
+  while (true) {
+    await beforeRequest?.()
+    const response = await fetch(input, init)
+    if (![429, 503].includes(response.status) || retryIndex >= SEARCH_RETRY_DELAYS_MS.length) return response
+    const delay = Math.max(SEARCH_RETRY_DELAYS_MS[retryIndex], retryAfterMilliseconds(response.headers.get('retry-after')))
+    retryIndex += 1
+    await wait(delay)
+  }
+}
+
+export function retryAfterMilliseconds(value: string | null) {
   if (!value) return 0
   const seconds = Number(value)
   const retryAt = Number.isFinite(seconds) ? Date.now() + Math.max(0, seconds) * 1000 : Date.parse(value)
   if (!Number.isFinite(retryAt)) return 0
-  return Math.min(Math.max(0, retryAt - Date.now()), MAX_RETRY_AFTER_MS)
+  return Math.max(0, retryAt - Date.now())
 }
 
-function wait(milliseconds: number) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds))
-}
-
-async function searchWikimedia(query: string, offset: number) {
+export async function searchWikimedia(query: string, offset: number, beforeRequest?: BeforeExternalRequest) {
+  if (!Number.isInteger(offset) || offset < 0 || offset > 5000) throw new Error('Invalid search offset')
   const cacheKey = `${query.trim().toLocaleLowerCase()}\u0000${offset}`
   const cached = searchCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) {
@@ -220,6 +582,7 @@ async function searchWikimedia(query: string, offset: number) {
   let retryIndex = 0
 
   while (true) {
+    await beforeRequest?.()
     try {
       response = await fetch(`https://commons.wikimedia.org/w/api.php?${parameters}`, {
         headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
@@ -310,6 +673,47 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
     name: 'foxart-reference-image-tool',
     apply: 'serve',
     configureServer(server: ViteDevServer) {
+      const withMetadataWriteLock = createMetadataWriteLock()
+      let automationController: Promise<ReferenceImageAutomation> | undefined
+      let promptElements: Promise<Array<{ id: string; name: string }>> | undefined
+
+      const getAutomationController = async () => {
+        if (!automationController) {
+          automationController = (async () => {
+            const restored = await readAutomationState(projectRoot)
+            return new ReferenceImageAutomation({
+              prompts: async () => {
+                promptElements ??= server.ssrLoadModule('/src/features/prompts/prompts.ts').then((module) => (
+                  module.promptElements as Array<{ id: string; name: string }>
+                ))
+                return promptElements
+              },
+              imageCounts: async () => {
+                const metadata = await readMetadata(projectRoot)
+                return Object.fromEntries(Object.entries(metadata).map(([id, value]) => [id, value.images.length]))
+              },
+              search: (query, offset, beforeRequest) => searchWikimedia(query, offset, beforeRequest),
+              save: async (promptId, candidate, jobId, beforeRequest) => {
+                await saveReferenceImage(projectRoot, {
+                  promptId,
+                  sourceUrl: candidate.fileUrl,
+                  attribution: candidate.title.replace(/^File:/, ''),
+                  automationJobId: jobId,
+                }, withMetadataWriteLock, beforeRequest)
+              },
+              persist: (state) => writeAutomationState(projectRoot, state),
+              delayMs: 10_000,
+            }, restored)
+          })()
+        }
+        try {
+          return await automationController
+        } catch (error) {
+          automationController = undefined
+          throw error
+        }
+      }
+
       server.middlewares.use(async (request, response, next) => {
         const url = new URL(request.url || '/', 'http://localhost')
 
@@ -328,6 +732,39 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
             json(response, 200, await readMetadata(projectRoot))
           } catch (error) {
             json(response, 500, { error: error instanceof Error ? error.message : 'Could not read status' })
+          }
+          return
+        }
+
+        if (url.pathname === '/__foxart/api/automation/status' && request.method === 'GET') {
+          try {
+            const controller = await getAutomationController()
+            json(response, 200, controller.getStatus())
+          } catch (error) {
+            json(response, 500, { error: error instanceof Error ? error.message : 'Could not load automation status' })
+          }
+          return
+        }
+
+        if (url.pathname.startsWith('/__foxart/api/automation/') && request.method === 'POST') {
+          try {
+            const controller = await getAutomationController()
+            const action = url.pathname.slice('/__foxart/api/automation/'.length)
+            const state = action === 'start'
+              ? await controller.start()
+              : action === 'resume'
+                ? await controller.resume()
+                : action === 'pause'
+                  ? await controller.pause()
+                  : undefined
+            if (!state) {
+              json(response, 404, { error: 'Unknown automation action' })
+              return
+            }
+            json(response, 200, state)
+          } catch (error) {
+            const status = error instanceof AutomationPersistenceError ? 500 : 400
+            json(response, status, { error: error instanceof Error ? error.message : 'Automation request failed' })
           }
           return
         }
@@ -373,44 +810,13 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
             if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(promptId)) throw new Error('Invalid prompt ID')
             if (!sourceUrl) throw new Error('URL is required')
 
-            const metadata = await readMetadata(projectRoot)
-            const existing = metadata[promptId]?.images || []
-            if (existing.some((image) => image.sourceUrl === sourceUrl) && !replace) {
-              throw new Error('This source URL is already associated with this prompt')
-            }
-
-            const targetIndex = index || existing.length + 1
-            const filename = `${promptId}-${String(targetIndex).padStart(2, '0')}.webp`
-            const destination = path.join(projectRoot, 'public/images', filename)
-
-            try {
-              await fs.access(destination)
-              if (!replace) throw new Error('The destination image exists. Confirm replacement to overwrite it.')
-            } catch (error) {
-              if (error instanceof Error && error.message.includes('Confirm replacement')) throw error
-            }
-
-            const image = await fetchValidated(sourceUrl)
-            const processed = await sharp(image.buffer)
-              .rotate()
-              .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
-              .webp({ quality: 82, effort: 6 })
-              .toBuffer()
-
-            await fs.writeFile(destination, processed)
-
-            const entry: ReferenceImage = {
-              path: `/images/${filename}`,
+            const entry = await saveReferenceImage(projectRoot, {
+              promptId,
               sourceUrl,
-              downloadedAt: new Date().toISOString(),
               attribution: typeof body.attribution === 'string' ? body.attribution.trim() : '',
-            }
-            const nextImages = [...existing]
-            if (replace && index) nextImages[index - 1] = entry
-            else nextImages[targetIndex - 1] = entry
-            metadata[promptId] = { images: nextImages.filter(Boolean) }
-            await writeMetadata(projectRoot, metadata)
-
+              replace,
+              index,
+            }, withMetadataWriteLock)
             json(response, 200, { path: entry.path, sourceUrl, replaced: replace })
           } catch (error) {
             json(response, 400, { error: error instanceof Error ? error.message : 'Download failed' })

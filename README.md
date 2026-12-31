@@ -113,9 +113,16 @@ Workflow:
 
 1. Start the app with `npm run dev`.
 2. Open the reference manager in a browser.
-3. Search Wikimedia Commons using the prompt name or another query.
-4. Click one of the first four thumbnail results to download and save it immediately.
-5. Click **Load more** to fetch another batch of results.
+3. Use **Find missing images** to start automatic collection for prompt elements that have no saved images.
+4. Leave the local development server running while it searches Wikimedia Commons and saves up to two eligible images per prompt.
+5. Use **Pause** to stop at a safe request boundary. After refreshing the manager or restarting Vite, use **Resume** to continue the saved run.
+6. Review saved images in the manager and use **Replace** or the existing manual search and URL workflows for images you want to change.
+
+Automatic collection searches using each prompt element's exact name and saves the first two eligible results that successfully download in Wikimedia's result order. Failed or unsupported candidates are skipped; prompts with no eligible results are reported for manual follow-up. Requests are processed sequentially with a 10-second minimum interval, and longer Wikimedia `Retry-After` instructions are honored. The run can take a while; progress is saved after each search page and image.
+
+The resumable job checkpoint is `tools/reference-images/automation-state.local`, which is ignored by Git and belongs to the local workspace. Refreshing the manager or restarting Vite preserves the job. Deleting the checkpoint loses the job's target/progress state but does not delete images already saved to `public/images/` or their metadata.
+
+Starting a new run only includes prompts with zero images at that moment. Resuming a saved run continues only its original targets, including prompts left with one image. Automation never intentionally replaces existing images. The manager remains available only through the Vite development server; no automation route is included in production.
 
 Saved images use the next available image number automatically. Existing image numbers show a **Replace** action; after choosing it, click a search result to replace that image. Use **Use an image URL instead** for manual preview and download.
 

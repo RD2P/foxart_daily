@@ -272,5 +272,21 @@
         "attribution": "Saffronfarm-860808.jpg"
       }
     ]
+  },
+  "mountains": {
+    "images": [
+      {
+        "path": "/images/mountains-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/02/Mountains_from_Hatcher_Pass_%28Alaska%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:34:49.840Z",
+        "attribution": "Mountains from Hatcher Pass (Alaska).jpg"
+      },
+      {
+        "path": "/images/mountains-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Sani_Pass_heading_into_Lesotho.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:35:00.473Z",
+        "attribution": "Sani Pass heading into Lesotho.jpg"
+      }
+    ]
   }
 }

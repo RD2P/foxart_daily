@@ -288,5 +288,21 @@
         "attribution": "Sani Pass heading into Lesotho.jpg"
       }
     ]
+  },
+  "coast": {
+    "images": [
+      {
+        "path": "/images/coast-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Rugged_Coast_-_geograph.org.uk_-_20893.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:40:53.821Z",
+        "attribution": "Rugged Coast - geograph.org.uk - 20893.jpg"
+      },
+      {
+        "path": "/images/coast-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/The_rugged_coast_of_Parc_Pentir_-_geograph.org.uk_-_375041.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:41:03.717Z",
+        "attribution": "The rugged coast of Parc Pentir - geograph.org.uk - 375041.jpg"
+      }
+    ]
   }
 }

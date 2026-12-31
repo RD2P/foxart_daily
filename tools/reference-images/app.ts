@@ -102,6 +102,9 @@ function renderAutomationPanel() {
     : status?.status === 'paused'
       ? 'Resume'
       : 'Find missing images'
+  const statusMessage = automationError
+    || status?.lastError
+    || (target ? '' : status?.message || 'Each Wikimedia request is paced by 10 seconds. Manual search and replacement remain available below.')
 
   return `
     <section class="automation-panel" aria-live="polite">
@@ -109,7 +112,13 @@ function renderAutomationPanel() {
         <div><p class="panel-kicker">AUTOMATIC COLLECTION</p><h2>Fill prompts with no images</h2></div>
         <button type="button" class="automation-action" data-action="automation-${action}" ${!status || automationError || status.pauseRequested ? 'disabled' : ''}>${actionLabel}</button>
       </div>
-      <p class="automation-message ${automationError || status?.lastError ? 'automation-error' : ''}">${escapeHtml(automationError || status?.lastError || status?.message || 'Each Wikimedia request is paced by 10 seconds. Manual search and replacement remain available below.')}</p>
+      ${statusMessage ? `<p class="automation-message ${automationError || status?.lastError ? 'automation-error' : ''}">${escapeHtml(statusMessage)}</p>` : ''}
+      ${target ? `
+        <div class="automation-current" aria-live="polite">
+          <div><span>Current prompt</span><strong>${escapeHtml(target.name)}</strong></div>
+          <div><span>Current state</span><strong>${escapeHtml(status?.message || 'Working…')}</strong></div>
+        </div>
+      ` : ''}
       ${status && totalTargets ? `
         <div class="automation-progress-row">
           <progress max="${progressMaximum}" value="${progressValue}"></progress>
@@ -117,7 +126,6 @@ function renderAutomationPanel() {
         </div>
         <div class="automation-details">
           <span>${finishedTargets} / ${totalTargets} prompts finished</span>
-          ${target ? `<span>Working on ${escapeHtml(target.name)}</span>` : ''}
           ${failedCandidates ? `<span>${failedCandidates} candidate${failedCandidates === 1 ? '' : 's'} skipped</span>` : ''}
         </div>
       ` : ''}

@@ -64,9 +64,11 @@ interface AutomationDependencies {
   ) => Promise<AutomationSearchPage>
   save: (
     promptId: string,
+    promptName: string,
     candidate: AutomationCandidate,
     jobId: string,
     beforeRequest: () => Promise<void>,
+    onProgress: (message: string) => Promise<void>,
   ) => Promise<void>
   persist: (state: AutomationState) => Promise<void>
   delayMs?: number
@@ -107,6 +109,7 @@ export class ReferenceImageAutomation {
   private readonly wait: (milliseconds: number) => Promise<void>
   private readonly now: () => number
   private readonly createJobId: () => string
+  private currentOperationMessage: string
 
   constructor(
     dependencies: AutomationDependencies,
@@ -118,6 +121,7 @@ export class ReferenceImageAutomation {
     this.wait = dependencies.wait ?? wait
     this.now = dependencies.now ?? Date.now
     this.createJobId = dependencies.createJobId ?? (() => crypto.randomUUID())
+    this.currentOperationMessage = this.state.message
 
     if (this.state.status === 'running') {
       this.state.status = 'paused'
@@ -160,6 +164,7 @@ export class ReferenceImageAutomation {
       startedAt: new Date(this.now()).toISOString(),
       message: targets.length ? 'Automation started.' : 'No prompts without images were found.',
     }
+    this.currentOperationMessage = this.state.message
     this.pauseRequested = false
     await this.persist()
     if (targets.length) this.launch()
@@ -173,6 +178,7 @@ export class ReferenceImageAutomation {
     this.state.status = 'running'
     this.state.lastError = undefined
     this.state.message = 'Automation resumed.'
+    this.currentOperationMessage = this.state.message
     await this.persist()
     this.launch()
     return this.getStatus()
@@ -201,9 +207,20 @@ export class ReferenceImageAutomation {
   private async beforeExternalRequest() {
     if (this.pauseRequested) throw new AutomationPauseSignal('Automation pause requested')
     const delay = Math.max(0, this.state.nextRequestAt - this.now())
-    if (delay) await this.wait(delay)
+    if (delay) {
+      this.state.message = `Waiting ${Math.ceil(delay / 1000)} seconds before the next Wikimedia request…`
+      await this.persist()
+      await this.wait(delay)
+    }
     if (this.pauseRequested) throw new AutomationPauseSignal('Automation pause requested')
+    this.state.message = this.currentOperationMessage
     this.state.nextRequestAt = this.now() + this.delayMs
+    await this.persist()
+  }
+
+  private async updateMessage(message: string) {
+    this.currentOperationMessage = message
+    this.state.message = message
     await this.persist()
   }
 
@@ -232,8 +249,11 @@ export class ReferenceImageAutomation {
               target.status = 'exhausted'
               target.lastError = 'Wikimedia search continuation limit reached.'
               this.state.lastError = `${target.name}: ${target.lastError}`
+              this.currentOperationMessage = `Search limit reached for ${target.name}.`
+              this.state.message = this.currentOperationMessage
               break
             }
+            await this.updateMessage(`Searching Wikimedia for ${target.name}…`)
             const page = await this.dependencies.search(
               target.name,
               target.offset,
@@ -243,6 +263,8 @@ export class ReferenceImageAutomation {
             target.candidateIndex = 0
             target.nextOffset = page.nextOffset
             target.pageLoaded = true
+            this.currentOperationMessage = `Found ${page.candidates.length} eligible images for ${target.name}.`
+            this.state.message = this.currentOperationMessage
             await this.persist()
             if (this.pauseRequested) break
           }
@@ -267,23 +289,31 @@ export class ReferenceImageAutomation {
             title: candidate.title,
             fileUrl: candidate.fileUrl,
           }
+          this.currentOperationMessage = `Fetching image for ${target.name}…`
+          this.state.message = this.currentOperationMessage
           await this.persist()
 
           try {
             await this.dependencies.save(
               target.promptId,
+              target.name,
               candidate,
               this.state.jobId!,
               () => this.beforeExternalRequest(),
+              (message) => this.updateMessage(message),
             )
             target.savedCount += 1
             this.state.imagesSaved += 1
             target.lastError = undefined
+            this.currentOperationMessage = `Saved image ${target.savedCount} of 2 for ${target.name}.`
+            this.state.message = this.currentOperationMessage
           } catch (error) {
             if (error instanceof AutomationPersistenceError || error instanceof AutomationPauseSignal) throw error
             target.failedCount += 1
             target.lastError = error instanceof Error ? error.message : 'Image download failed'
             this.state.lastError = `${target.name}: ${target.lastError}`
+            this.currentOperationMessage = `Skipping failed image for ${target.name}.`
+            this.state.message = this.currentOperationMessage
           }
 
           target.candidateIndex += 1

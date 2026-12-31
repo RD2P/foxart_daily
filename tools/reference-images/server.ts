@@ -232,6 +232,7 @@ export function createMetadataWriteLock() {
 
 interface SaveImageOptions {
   promptId: string
+  promptName?: string
   sourceUrl: string
   attribution: string
   replace?: boolean
@@ -371,6 +372,7 @@ export async function saveReferenceImage(
   options: SaveImageOptions,
   withWriteLock: MetadataWriteLock,
   beforeRequest?: BeforeExternalRequest,
+  onProgress?: (message: string) => Promise<void>,
 ): Promise<ReferenceImage> {
   const { promptId, sourceUrl, attribution, automationJobId } = options
   const recovered = await withWriteLock(async () => {
@@ -401,11 +403,13 @@ export async function saveReferenceImage(
   if (recovered) return recovered
 
   const image = await fetchValidated(sourceUrl, beforeRequest)
+  await onProgress?.(`Processing image for ${options.promptName || promptId}…`)
   const processed = await sharp(image.buffer)
     .rotate()
     .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82, effort: 6 })
     .toBuffer()
+  await onProgress?.(`Saving image for ${options.promptName || promptId}…`)
 
   return withWriteLock(async () => {
     let metadata: ReferenceMetadata
@@ -693,13 +697,14 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
                 return Object.fromEntries(Object.entries(metadata).map(([id, value]) => [id, value.images.length]))
               },
               search: (query, offset, beforeRequest) => searchWikimedia(query, offset, beforeRequest),
-              save: async (promptId, candidate, jobId, beforeRequest) => {
+              save: async (promptId, promptName, candidate, jobId, beforeRequest, onProgress) => {
                 await saveReferenceImage(projectRoot, {
                   promptId,
+                  promptName,
                   sourceUrl: candidate.fileUrl,
                   attribution: candidate.title.replace(/^File:/, ''),
                   automationJobId: jobId,
-                }, withMetadataWriteLock, beforeRequest)
+                }, withMetadataWriteLock, beforeRequest, onProgress)
               },
               persist: (state) => writeAutomationState(projectRoot, state),
               delayMs: 10_000,

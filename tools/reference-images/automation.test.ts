@@ -36,8 +36,9 @@ function createAutomation(options: {
         nextOffset: null,
       }
     },
-    save: async (promptId, candidate, _jobId, beforeRequest) => {
+    save: async (promptId, _promptName, candidate, _jobId, beforeRequest, onProgress) => {
       await beforeRequest()
+      await onProgress(`Saving image for ${promptId}…`)
       options.onRequest?.(`save:${candidate.fileUrl}`)
       if (options.failUrls?.has(candidate.fileUrl)) throw new Error('Image rejected')
       saved.push({ promptId, url: candidate.fileUrl })
@@ -53,7 +54,7 @@ function createAutomation(options: {
 
 describe('reference image automation', () => {
   it('snapshots only prompts without images and saves the first two successful results', async () => {
-    const { automation, saved } = createAutomation({
+    const { automation, saved, checkpoints } = createAutomation({
       existingCounts: { joy: 1 },
       failUrls: new Set([candidates[0].fileUrl]),
     })
@@ -67,6 +68,7 @@ describe('reference image automation', () => {
     ])
     expect(automation.getStatus()).toMatchObject({ status: 'completed', imagesSaved: 2 })
     expect(automation.getStatus().targets.map((target) => target.promptId)).toEqual(['pear'])
+    expect(checkpoints.some((checkpoint) => checkpoint.message === 'Saving image for pear…')).toBe(true)
   })
 
   it('continues through empty pages using the saved continuation offset', async () => {

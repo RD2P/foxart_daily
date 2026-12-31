@@ -734,7 +734,30 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
 
         if (url.pathname === '/__foxart/api/status') {
           try {
-            json(response, 200, await readMetadata(projectRoot))
+            const metadata = await readMetadata(projectRoot)
+            if (url.searchParams.get('counts') === '1') {
+              const counts = Object.fromEntries(
+                Object.entries(metadata).map(([promptId, value]) => [promptId, value.images.length]),
+              )
+              json(response, 200, counts)
+              return
+            }
+
+            const promptIds = url.searchParams.get('promptIds')
+              ?.split(',')
+              .map((promptId) => promptId.trim())
+              .filter((promptId) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(promptId))
+            if (promptIds?.length) {
+              const focused = Object.fromEntries(
+                promptIds
+                  .filter((promptId) => metadata[promptId])
+                  .map((promptId) => [promptId, metadata[promptId]]),
+              )
+              json(response, 200, focused)
+              return
+            }
+
+            json(response, 200, metadata)
           } catch (error) {
             json(response, 500, { error: error instanceof Error ? error.message : 'Could not read status' })
           }

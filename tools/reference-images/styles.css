@@ -29,6 +29,10 @@ body { margin: 0; }
 .status { display: inline-block; margin-top: 18px; border-radius: 999px; padding: 5px 9px; font-size: 11px; }
 .status.pending { background: #fff1bd; color: #765d16; }
 .status.downloaded { background: #edf5df; color: #477a35; }
+.prompt-toggle { display: block; margin-top: 14px; min-height: 34px; border: 1px solid #d9dfcf; border-radius: 4px; background: #fff; color: #243126; padding: 0 10px; cursor: pointer; }
+.prompt-toggle:disabled { cursor: default; color: #687269; }
+.catalog-load-more { padding: 18px 44px 30px; border-bottom: 1px solid #d9dfcf; text-align: center; }
+.catalog-load-more button { min-height: 42px; border: 1px solid #d9dfcf; border-radius: 4px; background: #fff; color: #243126; padding: 0 16px; cursor: pointer; }
 .saved-images { display: grid; grid-template-columns: repeat(2, 90px); gap: 8px; margin-top: 16px; }
 .saved-images figure { margin: 0; }
 .saved-images img { width: 90px; height: 90px; object-fit: cover; border: 1px solid #d9dfcf; background: #fff; }
@@ -49,7 +53,7 @@ body { margin: 0; }
 .candidate:hover, .candidate:focus-visible { border-color: #6fa63a; outline: 2px solid #6fa63a; outline-offset: 1px; }
 .candidate:disabled { opacity: .6; cursor: wait; }
 .candidate img { display: block; width: 100%; height: 104px; object-fit: cover; background: #edf0df; }
-.candidate-title { display: -webkit-box; min-height: 28px; margin-top: 7px; overflow: hidden; color: #687269; font-size: 10px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.candidate-title { display: -webkit-box; min-height: 28px; margin-top: 7px; overflow: hidden; color: #687269; font-size: 10px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .candidate-size { display: block; margin-top: 5px; color: #687269; font-size: 10px; font-variant-numeric: tabular-nums; }
 .candidate-action { display: block; margin-top: 7px; color: #477a35; font-size: 10px; font-weight: 700; }
 .size-filter-note { margin: 8px 0 0; color: #687269; font-size: 11px; }

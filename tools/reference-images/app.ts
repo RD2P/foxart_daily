@@ -58,10 +58,35 @@ let automationStatus: AutomationStatus | undefined
 let automationError = ''
 let automationPoll: number | undefined
 
-async function loadStatus() {
-  const response = await fetch('/__foxart/api/status')
+const INITIAL_PROMPTS = 12
+const PROMPTS_PER_LOAD = 12
+
+let visiblePromptCount = INITIAL_PROMPTS
+const expandedPromptIds = new Set<string>()
+let imageCounts: Record<string, number> = {}
+
+async function loadCounts() {
+  const response = await fetch('/__foxart/api/status?counts=1')
+  if (!response.ok) throw new Error('Could not load reference counts')
+  imageCounts = await response.json() as Record<string, number>
+}
+
+async function loadStatus(promptIds?: string[]) {
+  const uniqueIds = [...new Set(promptIds || [])]
+  const query = uniqueIds.length
+    ? `?promptIds=${encodeURIComponent(uniqueIds.join(','))}`
+    : ''
+  const response = await fetch(`/__foxart/api/status${query}`)
   if (!response.ok) throw new Error('Could not load reference status')
-  metadata = await response.json()
+  const loaded = await response.json() as ReferenceMetadata
+  if (promptIds?.length) {
+    for (const promptId of promptIds) {
+      if (loaded[promptId]) metadata[promptId] = loaded[promptId]
+      else delete metadata[promptId]
+    }
+  } else {
+    metadata = loaded
+  }
 }
 
 async function loadAutomationStatus() {
@@ -151,24 +176,48 @@ function syncAutomationPolling() {
   }
 }
 
+let automationPollInFlight = false
+
 async function pollAutomationStatus() {
+  if (automationPollInFlight || document.hidden) return
+  automationPollInFlight = true
   const previousStatus = automationStatus?.status
+  const previousPromptId = automationStatus?.currentPromptId
+  const previousSaved = automationStatus?.imagesSaved
   try {
     await loadAutomationStatus()
     syncAutomationPolling()
+    const promptChanged = previousPromptId !== automationStatus?.currentPromptId
+    const savedChanged = previousSaved !== automationStatus?.imagesSaved
+
     if (previousStatus === 'running' && automationStatus?.status !== 'running') {
-      await loadStatus()
+      await loadCounts()
+      await loadStatus(visiblePromptIds())
       render()
       return
     }
+
+    if (isAutomationFocused() && (promptChanged || savedChanged)) {
+      await loadCounts()
+      if (automationStatus?.currentPromptId) await loadStatus([automationStatus.currentPromptId])
+      render()
+      return
+    }
+
     updateAutomationPanel()
   } catch (error) {
     automationError = error instanceof Error ? error.message : 'Could not refresh automation status'
     updateAutomationPanel()
+  } finally {
+    automationPollInFlight = false
   }
 }
 
 function render() {
+  const renderedElements = isAutomationFocused()
+    ? promptElements.filter((element) => element.id === automationStatus?.currentPromptId)
+    : promptElements.slice(0, visiblePromptCount)
+
   root.innerHTML = `
     <header class="dev-header">
       <div><p>FOXART · LOCAL TOOL</p><h1>Reference images</h1></div>
@@ -176,17 +225,20 @@ function render() {
     </header>
     ${renderAutomationPanel()}
     <div class="tool-layout">
-      ${promptElements.map((element) => {
+      ${renderedElements.map((element) => {
+        const expanded = isAutomationFocused() || expandedPromptIds.has(element.id)
         const draft = drafts.get(element.id) || { url: '', attribution: '', index: 1 }
         const images = metadata[element.id]?.images || []
+        const count = imageCounts[element.id] ?? images.length
         return `
           <article class="prompt-row">
             <div class="prompt-summary">
               <span class="category">${escapeHtml(element.category)}</span>
               <h2>${escapeHtml(element.name)}</h2>
               <code>${escapeHtml(element.id)}</code>
-              <p class="status ${images.length ? 'downloaded' : 'pending'}">${images.length ? `${images.length} downloaded` : 'Pending'}</p>
-              ${images.length ? `<div class="saved-images">${images.map((image, index) => `
+              <p class="status ${count ? 'downloaded' : 'pending'}">${count ? `${count} downloaded` : 'Pending'}</p>
+              ${expanded ? `<button type="button" class="prompt-toggle" data-action="toggle-prompt" data-id="${element.id}" ${isAutomationFocused() ? 'disabled' : ''}>${isAutomationFocused() ? 'Automation active' : 'Close prompt'}</button>` : `<button type="button" class="prompt-toggle" data-action="toggle-prompt" data-id="${element.id}">Open prompt</button>`}
+              ${expanded && images.length ? `<div class="saved-images">${images.map((image, index) => `
                 <figure>
                   <img src="${escapeHtml(image.path)}" alt="Reference for ${escapeHtml(element.name)}" />
                   <figcaption>Image ${index + 1}</figcaption>
@@ -194,7 +246,7 @@ function render() {
                 </figure>
               `).join('')}</div>` : ''}
             </div>
-            <div class="prompt-editor">
+            ${expanded ? `<div class="prompt-editor">
               <div class="commons-picker">
                 <label for="search-${element.id}">Search Wikimedia Commons</label>
                 <div class="search-row">
@@ -230,7 +282,7 @@ function render() {
                     <input type="number" min="1" max="20" value="${draft.index}" data-field="index" data-id="${element.id}" />
                   </div>
                 </div>
-                <button type="button" class="preview-button" data-action="preview" data-id="${element.id}">Preview image</button>
+                <button type="button" class="preview-button" data-action="download" data-id="${element.id}">Preview image</button>
                 ${draft.preview ? `<div class="preview"><img src="${escapeHtml(draft.preview)}" alt="Preview for ${escapeHtml(element.name)}" /></div>` : ''}
                 <div class="confirm-row">
                   <button type="button" class="confirm-button" data-action="download" data-id="${element.id}" ${draft.preview ? '' : 'disabled'}>Confirm download</button>
@@ -238,10 +290,11 @@ function render() {
                 </div>
               </details>
               <p class="message" data-message="${element.id}"></p>
-            </div>
+            </div>` : ''}
           </article>
         `
       }).join('')}
+      ${!isAutomationFocused() && visiblePromptCount < promptElements.length ? `<div class="catalog-load-more"><button type="button" data-action="load-more-prompts">Load ${Math.min(PROMPTS_PER_LOAD, promptElements.length - visiblePromptCount)} more prompts</button></div>` : ''}
     </div>
   `
 }
@@ -272,6 +325,36 @@ root.addEventListener('click', async (event) => {
   const action = button.dataset.action
   const id = button.dataset.id
 
+  if (action === 'load-more-prompts') {
+    visiblePromptCount = Math.min(promptElements.length, visiblePromptCount + PROMPTS_PER_LOAD)
+    void loadStatus(visiblePromptIds()).then(() => render()).catch((error) => {
+      automationError = error instanceof Error ? error.message : 'Could not load prompt images'
+      render()
+    })
+    return
+  }
+
+  if (action === 'toggle-prompt' && id) {
+    if (expandedPromptIds.has(id)) {
+      expandedPromptIds.delete(id)
+      const draft = drafts.get(id)
+      if (draft) {
+        draft.candidates = undefined
+        draft.preview = undefined
+        draft.visibleCount = 0
+        drafts.set(id, draft)
+      }
+      render()
+      return
+    }
+    expandedPromptIds.add(id)
+    void loadStatus([id]).then(() => render()).catch((error) => {
+      automationError = error instanceof Error ? error.message : 'Could not load prompt images'
+      render()
+    })
+    return
+  }
+
   if (action?.startsWith('automation-')) {
     const operation = action.slice('automation-'.length)
     const endpoint = operation === 'start' ? 'start' : operation === 'pause' ? 'pause' : 'resume'
@@ -283,7 +366,15 @@ root.addEventListener('click', async (event) => {
       automationStatus = body as AutomationStatus
       automationError = ''
       syncAutomationPolling()
-      updateAutomationPanel()
+      if (isAutomationFocused() && automationStatus.currentPromptId) {
+        await loadCounts()
+        await loadStatus([automationStatus.currentPromptId])
+        render()
+      } else {
+        await loadCounts()
+        await loadStatus(visiblePromptIds())
+        render()
+      }
     } catch (error) {
       automationError = error instanceof Error ? error.message : 'Automation request failed'
       updateAutomationPanel()
@@ -408,7 +499,8 @@ root.addEventListener('click', async (event) => {
       draft.saving = false
       draft.replace = false
       drafts.set(id, draft)
-      await loadStatus()
+      await loadCounts()
+      await loadStatus([id])
       render()
       setMessage(id, `Saved image ${index}: ${body.path}`, 'downloaded')
     } catch (error) {
@@ -479,7 +571,8 @@ root.addEventListener('click', async (event) => {
         draft.preview = undefined
         draft.replace = false
         drafts.set(id, draft)
-        await loadStatus()
+        await loadCounts()
+        await loadStatus([id])
         setMessage(id, `Downloaded ${body.path}`, 'downloaded')
         render()
       } catch (error) {
@@ -498,17 +591,34 @@ function setMessage(id: string, text: string, state: 'pending' | 'downloaded' | 
   }
 }
 
-Promise.all([loadStatus(), loadAutomationStatus()])
-  .then(() => {
+async function initialize() {
+  try {
+    await Promise.all([loadCounts(), loadAutomationStatus()])
+    const ids = isAutomationFocused() && automationStatus?.currentPromptId
+      ? [automationStatus.currentPromptId]
+      : visiblePromptIds()
+    await loadStatus(ids)
     render()
     syncAutomationPolling()
-  })
-  .catch(async (error) => {
+  } catch (error) {
     try {
-      await loadStatus()
+      await loadCounts()
+      await loadStatus(visiblePromptIds())
       automationError = error instanceof Error ? error.message : 'Could not load automation status'
       render()
     } catch (statusError) {
       root.innerHTML = `<p class="fatal">${escapeHtml(statusError instanceof Error ? statusError.message : 'Tool failed to start')}</p>`
     }
-  })
+  }
+}
+
+function visiblePromptIds() {
+  return promptElements.slice(0, visiblePromptCount).map((element) => element.id)
+}
+
+function isAutomationFocused() {
+  return (automationStatus?.status === 'running' || automationStatus?.status === 'paused')
+    && Boolean(automationStatus.currentPromptId)
+}
+
+void initialize()

@@ -528,5 +528,95 @@
         "attribution": "Tomato je.jpg"
       }
     ]
+  },
+  "mushroom": {
+    "images": [
+      {
+        "path": "/images/mushroom-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e7/2012-08-26_Boletus_cisalpinus_%28Simonini%2C_H._Ladurner_%26_Peintner%29_Watling_%26_A.E._Hills_254673.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:29:32.023Z",
+        "attribution": "2012-08-26 Boletus cisalpinus (Simonini, H. Ladurner & Peintner) Watling & A.E. Hills 254673.jpg"
+      },
+      {
+        "path": "/images/mushroom-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Wild_mushroom_in_Shillong.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:29:37.085Z",
+        "attribution": "Wild mushroom in Shillong.jpg"
+      }
+    ]
+  },
+  "monstera": {
+    "images": [
+      {
+        "path": "/images/monstera-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Monstera_deliciosa_Leaf_2700px.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:29:46.892Z",
+        "attribution": "Monstera deliciosa Leaf 2700px.jpg"
+      },
+      {
+        "path": "/images/monstera-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/33/Monstera_deliciosa-leaf_top.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:29:52.180Z",
+        "attribution": "Monstera deliciosa-leaf top.jpg"
+      }
+    ]
+  },
+  "vine": {
+    "images": [
+      {
+        "path": "/images/vine-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Vine.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:30:11.320Z",
+        "attribution": "Vine.jpg"
+      },
+      {
+        "path": "/images/vine-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Maschikuliturm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:30:16.956Z",
+        "attribution": "Maschikuliturm.jpg"
+      }
+    ]
+  },
+  "river-stones": {
+    "images": [
+      {
+        "path": "/images/river-stones-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Rosecrans_at_Stones_River.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:30:32.086Z",
+        "attribution": "Rosecrans at Stones River.jpg"
+      },
+      {
+        "path": "/images/river-stones-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/81/Stones_River_Watershed_Map.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:30:38.852Z",
+        "attribution": "Stones River Watershed Map.png"
+      }
+    ]
+  },
+  "driftwood": {
+    "images": [
+      {
+        "path": "/images/driftwood-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Driftwood_NZ.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:31:01.558Z",
+        "attribution": "Driftwood NZ.jpg"
+      },
+      {
+        "path": "/images/driftwood-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/32/Driftwood_in_Istfjorden.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:31:07.234Z",
+        "attribution": "Driftwood in Istfjorden.JPG"
+      }
+    ]
+  },
+  "shell": {
+    "images": [
+      {
+        "path": "/images/shell-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/91/Flexopecten_ponticus_2008_G1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:31:17.312Z",
+        "attribution": "Flexopecten ponticus 2008 G1.jpg"
+      }
+    ]
   }
 }

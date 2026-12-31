@@ -300,6 +300,8 @@ describe('reference image automation', () => {
           title: candidates[1]!.title,
           fileUrl: candidates[1]!.fileUrl,
         },
+        requestIntervalMs: 0,
+        recentRequestDurations: []
       },
     })
 

@@ -34,7 +34,7 @@ interface Draft {
 }
 
 interface AutomationStatus {
-  status: 'idle' | 'running' | 'paused' | 'completed'
+  status: 'idle' | 'running' | 'retrying' | 'paused' | 'completed'
   targets: Array<{
     promptId: string
     name: string
@@ -45,6 +45,15 @@ interface AutomationStatus {
   }>
   currentPromptId: string | null
   imagesSaved: number
+  nextRequestAt: number
+  requestIntervalMs: number
+  recentRequestDurations: number[]
+  retryAt?: number | null
+  retryEvent?: {
+    type: 'paused' | 'restarted'
+    at: string
+    message: string
+  }
   message: string
   lastError?: string
   pauseRequested?: boolean
@@ -57,6 +66,7 @@ const drafts = new Map<string, Draft>()
 let automationStatus: AutomationStatus | undefined
 let automationError = ''
 let automationPoll: number | undefined
+let automationPollInterval = 0
 
 const INITIAL_PROMPTS = 12
 const PROMPTS_PER_LOAD = 12
@@ -109,6 +119,12 @@ function formatFileSize(sizeBytes: number) {
     : `${Math.max(1, Math.round(sizeBytes / 1024))} KB`
 }
 
+function formatDuration(milliseconds: number) {
+  return milliseconds >= 1000
+    ? `${(milliseconds / 1000).toFixed(1)}s`
+    : `${Math.round(milliseconds)}ms`
+}
+
 function renderAutomationPanel() {
   const status = automationStatus
   const totalTargets = status?.targets.length ?? 0
@@ -117,22 +133,31 @@ function renderAutomationPanel() {
   const target = status?.targets.find((item) => item.promptId === status.currentPromptId)
   const progressMaximum = Math.max(1, totalTargets * 2)
   const progressValue = Math.min(status?.imagesSaved ?? 0, progressMaximum)
-  const action = status?.status === 'running'
+  const isActive = status?.status === 'running' || status?.status === 'retrying'
+  const action = isActive
     ? 'pause'
     : status?.status === 'paused'
       ? 'resume'
       : 'start'
-  const actionLabel = status?.status === 'running'
+  const actionLabel = isActive
     ? status.pauseRequested ? 'Pausing…' : 'Pause'
     : status?.status === 'paused'
       ? 'Resume'
       : 'Find missing images'
   const statusMessage = automationError
     || status?.lastError
-    || (target ? '' : status?.message || 'Each Wikimedia request is paced by 10 seconds. Manual search and replacement remain available below.')
+    || (target ? '' : status?.message || 'Automated Wikimedia requests use adaptive pacing with a 5-second minimum.')
+  const retrySeconds = status?.retryAt
+    ? Math.max(0, Math.ceil((status.retryAt - Date.now()) / 1000))
+    : null
+  const requestWaitSeconds = status?.status === 'running'
+    && status.message.startsWith('Waiting ')
+    ? Math.max(0, Math.ceil((status.nextRequestAt - Date.now()) / 1000))
+    : null
+  const requestHistory = status?.recentRequestDurations ?? []
 
   return `
-    <section class="automation-panel" aria-live="polite">
+    <section class="automation-panel">
       <div class="automation-heading">
         <div><p class="panel-kicker">AUTOMATIC COLLECTION</p><h2>Fill prompts with no images</h2></div>
         <button type="button" class="automation-action" data-action="automation-${action}" ${!status || automationError || status.pauseRequested ? 'disabled' : ''}>${actionLabel}</button>
@@ -144,6 +169,15 @@ function renderAutomationPanel() {
           <div><span>Current state</span><strong>${escapeHtml(status?.message || 'Working…')}</strong></div>
         </div>
       ` : ''}
+      ${status?.status === 'retrying' ? `
+        <p class="automation-retry-countdown" aria-live="off">Retrying the same search in <strong>${retrySeconds ?? 0}s</strong>. Pause will cancel this retry.</p>
+      ` : ''}
+      ${requestWaitSeconds !== null ? `
+        <p class="automation-retry-countdown" aria-live="off">Next Wikimedia request in <strong>${requestWaitSeconds}s</strong>.</p>
+      ` : ''}
+      ${status?.retryEvent ? `
+        <p class="automation-event ${status.retryEvent.type === 'paused' ? 'automation-event-paused' : 'automation-event-restarted'}" role="status">${escapeHtml(status.retryEvent.message)} <time>${escapeHtml(new Date(status.retryEvent.at).toLocaleTimeString())}</time></p>
+      ` : ''}
       ${status && totalTargets ? `
         <div class="automation-progress-row">
           <progress max="${progressMaximum}" value="${progressValue}"></progress>
@@ -152,6 +186,8 @@ function renderAutomationPanel() {
         <div class="automation-details">
           <span>${finishedTargets} / ${totalTargets} prompts finished</span>
           ${failedCandidates ? `<span>${failedCandidates} candidate${failedCandidates === 1 ? '' : 's'} skipped</span>` : ''}
+          <span>Next-request interval: ${formatDuration(status.requestIntervalMs)}</span>
+          <span>Recent requests: ${requestHistory.length ? requestHistory.map(formatDuration).join(' · ') : 'none yet'}</span>
         </div>
       ` : ''}
     </section>
@@ -164,15 +200,18 @@ function updateAutomationPanel() {
 }
 
 function syncAutomationPolling() {
-  if (automationStatus?.status === 'running') {
-    if (automationPoll === undefined) {
-      automationPoll = window.setInterval(() => { void pollAutomationStatus() }, 2000)
-    }
+  const interval = automationStatus?.status === 'retrying' || automationStatus?.status === 'running' ? 1000
+      : 0
+  if (interval && automationPollInterval !== interval) {
+    if (automationPoll !== undefined) window.clearInterval(automationPoll)
+    automationPollInterval = interval
+    automationPoll = window.setInterval(() => { void pollAutomationStatus() }, interval)
     return
   }
   if (automationPoll !== undefined) {
     window.clearInterval(automationPoll)
     automationPoll = undefined
+    automationPollInterval = 0
   }
 }
 

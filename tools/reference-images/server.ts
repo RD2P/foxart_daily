@@ -7,6 +7,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin, ViteDevServer } from 'vite'
 import sharp from 'sharp'
 import {
+  AutomationBusyError,
+  AutomationPauseSignal,
   AutomationPersistenceError,
   ReferenceImageAutomation,
   type AutomationState,
@@ -21,7 +23,20 @@ const SEARCH_CACHE_MAX_ENTRIES = 64
 
 class WikimediaSearchUnavailableError extends Error {}
 
-type BeforeExternalRequest = () => Promise<void>
+type BeforeExternalRequest = () => Promise<() => Promise<void>>
+
+async function fetchTracked(
+  input: string | URL,
+  init: RequestInit,
+  beforeRequest?: BeforeExternalRequest,
+) {
+  const completeRequest = await beforeRequest?.()
+  try {
+    return await fetch(input, init)
+  } finally {
+    await completeRequest?.()
+  }
+}
 
 interface ReferenceImage {
   path: string
@@ -535,8 +550,7 @@ async function fetchWithRetry(
 ) {
   let retryIndex = 0
   while (true) {
-    await beforeRequest?.()
-    const response = await fetch(input, init)
+    const response = await fetchTracked(input, init, beforeRequest)
     if (![429, 503].includes(response.status) || retryIndex >= SEARCH_RETRY_DELAYS_MS.length) return response
     const delay = Math.max(SEARCH_RETRY_DELAYS_MS[retryIndex], retryAfterMilliseconds(response.headers.get('retry-after')))
     retryIndex += 1
@@ -586,13 +600,13 @@ export async function searchWikimedia(query: string, offset: number, beforeReque
   let retryIndex = 0
 
   while (true) {
-    await beforeRequest?.()
     try {
-      response = await fetch(`https://commons.wikimedia.org/w/api.php?${parameters}`, {
+      response = await fetchTracked(`https://commons.wikimedia.org/w/api.php?${parameters}`, {
         headers: { 'User-Agent': 'Foxart-Daily-Reference-Tool/1.0' },
         signal: AbortSignal.timeout(10_000),
-      })
+      }, beforeRequest)
     } catch (error) {
+      if (error instanceof AutomationPersistenceError || error instanceof AutomationPauseSignal) throw error
       if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
         throw new WikimediaSearchUnavailableError(error instanceof Error ? error.message : 'Wikimedia Commons search failed')
       }
@@ -603,7 +617,10 @@ export async function searchWikimedia(query: string, offset: number, beforeReque
 
     if (response.status === 429 || response.status === 503) {
       if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
-        throw new WikimediaSearchUnavailableError(`Wikimedia Commons is still busy (HTTP ${response.status}). Try again shortly.`)
+        throw new AutomationBusyError(
+          `Wikimedia Commons is still busy (HTTP ${response.status}). Try again shortly.`,
+          retryAfterMilliseconds(response.headers.get('retry-after')),
+        )
       }
       const delay = Math.max(SEARCH_RETRY_DELAYS_MS[retryIndex], retryAfterMilliseconds(response.headers.get('retry-after')))
       await wait(delay)
@@ -619,7 +636,10 @@ export async function searchWikimedia(query: string, offset: number, beforeReque
       throw new Error(payload.error.info || 'Wikimedia Commons search failed')
     }
     if (retryIndex >= SEARCH_RETRY_DELAYS_MS.length) {
-      throw new WikimediaSearchUnavailableError('Wikimedia Commons search is still busy after three retries. Try again shortly.')
+      throw new AutomationBusyError(
+        'Wikimedia Commons search is still busy after three retries. Try again shortly.',
+        retryAfterMilliseconds(response.headers.get('retry-after')),
+      )
     }
     const delay = Math.max(SEARCH_RETRY_DELAYS_MS[retryIndex], retryAfterMilliseconds(response.headers.get('retry-after')))
     await wait(delay)
@@ -707,7 +727,7 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
                 }, withMetadataWriteLock, beforeRequest, onProgress)
               },
               persist: (state) => writeAutomationState(projectRoot, state),
-              delayMs: 10_000,
+              delayMs: 5_000,
             }, restored)
           })()
         }
@@ -805,7 +825,7 @@ export function referenceImageToolPlugin(projectRoot: string): Plugin {
             if (!Number.isInteger(rawOffset) || rawOffset < 0 || rawOffset > 5000) throw new Error('Invalid search offset')
             json(response, 200, await searchWikimedia(query, rawOffset))
           } catch (error) {
-            const status = error instanceof WikimediaSearchUnavailableError ? 503 : 400
+            const status = error instanceof WikimediaSearchUnavailableError || error instanceof AutomationBusyError ? 503 : 400
             json(response, status, { error: error instanceof Error ? error.message : 'Wikimedia search failed' })
           }
           return

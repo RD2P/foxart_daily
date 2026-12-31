@@ -32,11 +32,20 @@ export interface AutomationTarget {
 export interface AutomationState {
   version: 1
   jobId: string | null
-  status: 'idle' | 'running' | 'paused' | 'completed'
+  status: 'idle' | 'running' | 'retrying' | 'paused' | 'completed'
   targets: AutomationTarget[]
   currentPromptId: string | null
   imagesSaved: number
   nextRequestAt: number
+  requestIntervalMs: number
+  recentRequestDurations: number[]
+  retryAt?: number | null
+  busyRetryCount?: number
+  retryEvent?: {
+    type: 'paused' | 'restarted'
+    at: string
+    message: string
+  }
   startedAt: string | null
   updatedAt: string | null
   message: string
@@ -50,9 +59,22 @@ export interface AutomationState {
 }
 
 const MAX_SEARCH_OFFSET = 5000
+const MIN_REQUEST_DELAY_MS = 5000
+const MAX_BUSY_BACKOFF_MS = 60_000
+const RETRY_WAIT_SLICE_MS = 1000
 
 export class AutomationPersistenceError extends Error {}
 export class AutomationPauseSignal extends Error {}
+export class AutomationBusyError extends Error {
+  readonly retryAfterMs: number
+
+  constructor(message: string, retryAfterMs = 0) {
+    super(message)
+    this.retryAfterMs = retryAfterMs
+  }
+}
+
+type RequestComplete = () => Promise<void>
 
 interface AutomationDependencies {
   prompts: () => AutomationPrompt[] | Promise<AutomationPrompt[]>
@@ -60,14 +82,14 @@ interface AutomationDependencies {
   search: (
     query: string,
     offset: number,
-    beforeRequest: () => Promise<void>,
+    beforeRequest: () => Promise<RequestComplete>,
   ) => Promise<AutomationSearchPage>
   save: (
     promptId: string,
     promptName: string,
     candidate: AutomationCandidate,
     jobId: string,
-    beforeRequest: () => Promise<void>,
+    beforeRequest: () => Promise<RequestComplete>,
     onProgress: (message: string) => Promise<void>,
   ) => Promise<void>
   persist: (state: AutomationState) => Promise<void>
@@ -94,6 +116,10 @@ function defaultState(): AutomationState {
     currentPromptId: null,
     imagesSaved: 0,
     nextRequestAt: 0,
+    requestIntervalMs: MIN_REQUEST_DELAY_MS,
+    recentRequestDurations: [],
+    retryAt: null,
+    busyRetryCount: 0,
     startedAt: null,
     updatedAt: null,
     message: 'No automation run yet.',
@@ -117,15 +143,21 @@ export class ReferenceImageAutomation {
   ) {
     this.dependencies = dependencies
     this.state = restoredState ? copyState(restoredState) : defaultState()
-    this.delayMs = Math.max(0, dependencies.delayMs ?? 10_000)
+    this.delayMs = Math.max(0, dependencies.delayMs ?? MIN_REQUEST_DELAY_MS)
     this.wait = dependencies.wait ?? wait
     this.now = dependencies.now ?? Date.now
     this.createJobId = dependencies.createJobId ?? (() => crypto.randomUUID())
     this.currentOperationMessage = this.state.message
 
-    if (this.state.status === 'running') {
+    this.state.recentRequestDurations = (this.state.recentRequestDurations || []).slice(-5)
+    this.state.requestIntervalMs = this.state.requestIntervalMs || MIN_REQUEST_DELAY_MS
+    this.state.busyRetryCount ??= 0
+    this.state.retryAt ??= null
+
+    if (this.state.status === 'running' || this.state.status === 'retrying') {
       this.state.status = 'paused'
       this.state.pauseRequested = false
+      this.state.retryAt = null
       this.state.message = 'Previous run interrupted. Resume to continue.'
     }
   }
@@ -177,6 +209,7 @@ export class ReferenceImageAutomation {
     this.state.pauseRequested = false
     this.state.status = 'running'
     this.state.lastError = undefined
+    this.state.retryAt = null
     this.state.message = 'Automation resumed.'
     this.currentOperationMessage = this.state.message
     await this.persist()
@@ -185,10 +218,12 @@ export class ReferenceImageAutomation {
   }
 
   async pause() {
-    if (this.state.status !== 'running') return this.getStatus()
+    if (this.state.status !== 'running' && this.state.status !== 'retrying') return this.getStatus()
     this.pauseRequested = true
     this.state.pauseRequested = true
-    this.state.message = 'Pause requested. Finishing the current request…'
+    this.state.message = this.state.status === 'retrying'
+      ? 'Pause requested. Cancelling the automatic retry…'
+      : 'Pause requested. Finishing the current request…'
     await this.persist()
     return this.getStatus()
   }
@@ -204,7 +239,7 @@ export class ReferenceImageAutomation {
     })
   }
 
-  private async beforeExternalRequest() {
+  private async beforeExternalRequest(): Promise<RequestComplete> {
     if (this.pauseRequested) throw new AutomationPauseSignal('Automation pause requested')
     const delay = Math.max(0, this.state.nextRequestAt - this.now())
     if (delay) {
@@ -214,7 +249,53 @@ export class ReferenceImageAutomation {
     }
     if (this.pauseRequested) throw new AutomationPauseSignal('Automation pause requested')
     this.state.message = this.currentOperationMessage
-    this.state.nextRequestAt = this.now() + this.delayMs
+    const recentAverage = this.state.recentRequestDurations.length
+      ? this.state.recentRequestDurations.reduce((total, duration) => total + duration, 0) / this.state.recentRequestDurations.length
+      : 0
+    this.state.requestIntervalMs = Math.max(this.delayMs, recentAverage)
+    const requestStartedAt = this.now()
+    this.state.nextRequestAt = requestStartedAt + this.state.requestIntervalMs
+    await this.persist()
+    let completed = false
+    return async () => {
+      if (completed) return
+      completed = true
+      const duration = Math.max(0, this.now() - requestStartedAt)
+      this.state.recentRequestDurations = [...this.state.recentRequestDurations, duration].slice(-5)
+      await this.persist()
+    }
+  }
+
+  private async waitToRetry(error: AutomationBusyError) {
+    const retryIndex = Math.min(this.state.busyRetryCount ?? 0, 4)
+    const backoffMs = Math.min(MIN_REQUEST_DELAY_MS * (2 ** retryIndex), MAX_BUSY_BACKOFF_MS)
+    const retryDelay = Math.max(backoffMs, error.retryAfterMs)
+    this.state.busyRetryCount = (this.state.busyRetryCount ?? 0) + 1
+    this.state.status = 'retrying'
+    this.state.retryAt = this.now() + retryDelay
+    this.state.message = 'Wikimedia is busy. Automation paused and will retry automatically.'
+    this.state.retryEvent = {
+      type: 'paused',
+      at: new Date(this.now()).toISOString(),
+      message: this.state.message,
+    }
+    await this.persist()
+
+    while (this.now() < this.state.retryAt) {
+      if (this.pauseRequested) throw new AutomationPauseSignal('Automation pause requested')
+      await this.wait(Math.min(RETRY_WAIT_SLICE_MS, this.state.retryAt - this.now()))
+    }
+    if (this.pauseRequested) throw new AutomationPauseSignal('Automation pause requested')
+
+    this.state.status = 'running'
+    this.state.retryAt = null
+    this.state.message = 'Wikimedia retry started. Resuming the current search…'
+    this.state.retryEvent = {
+      type: 'restarted',
+      at: new Date(this.now()).toISOString(),
+      message: this.state.message,
+    }
+    this.currentOperationMessage = this.state.message
     await this.persist()
   }
 
@@ -254,11 +335,21 @@ export class ReferenceImageAutomation {
               break
             }
             await this.updateMessage(`Searching Wikimedia for ${target.name}…`)
-            const page = await this.dependencies.search(
-              target.name,
-              target.offset,
-              () => this.beforeExternalRequest(),
-            )
+            let page: AutomationSearchPage
+            while (true) {
+              try {
+                page = await this.dependencies.search(
+                  target.name,
+                  target.offset,
+                  () => this.beforeExternalRequest(),
+                )
+                this.state.busyRetryCount = 0
+                break
+              } catch (error) {
+                if (!(error instanceof AutomationBusyError)) throw error
+                await this.waitToRetry(error)
+              }
+            }
             target.candidates = page.candidates
             target.candidateIndex = 0
             target.nextOffset = page.nextOffset
@@ -341,11 +432,21 @@ export class ReferenceImageAutomation {
         this.state.message = 'Automation finished.'
       }
     } catch (error) {
+      const retryWasScheduled = this.state.status === 'retrying'
       this.state.status = 'paused'
       this.state.pauseRequested = false
       if (error instanceof AutomationPauseSignal) {
+        this.state.retryAt = null
         this.state.message = 'Automation paused. Resume to continue.'
+        if (retryWasScheduled) {
+          this.state.retryEvent = {
+            type: 'paused',
+            at: new Date(this.now()).toISOString(),
+            message: 'Automation paused by you. The automatic retry was cancelled.',
+          }
+        }
       } else {
+        this.state.retryAt = null
         this.state.lastError = error instanceof Error ? error.message : 'Automation request failed'
         this.state.message = 'Automation paused after an error. Resume to retry.'
       }

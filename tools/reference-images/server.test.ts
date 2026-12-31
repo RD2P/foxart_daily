@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AutomationBusyError, AutomationPauseSignal } from './automation.js'
 import { createMetadataWriteLock, readMetadata, retryAfterMilliseconds, saveReferenceImage, searchWikimedia } from './server.js'
 
 const temporaryRoots: string[] = []
@@ -111,6 +112,42 @@ describe('Wikimedia retry timing', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     await expect(searchWikimedia('Pear', 5001)).rejects.toThrow('Invalid search offset')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('surfaces exhausted Wikimedia busy responses with Retry-After and tracks each request', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      error: { code: 'cirrussearch-too-busy-error', info: 'Search is busy' },
+    }), {
+      status: 200,
+      headers: { 'content-type': 'application/json', 'retry-after': '7' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const completeRequest = vi.fn(async () => {})
+    const beforeRequest = vi.fn(async () => completeRequest)
+    const searchPromise = searchWikimedia('busy-test', 0, beforeRequest)
+    const rejection = expect(searchPromise).rejects.toMatchObject({
+      constructor: AutomationBusyError,
+      retryAfterMs: expect.any(Number),
+    })
+    await vi.runAllTimersAsync()
+
+    await rejection
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(beforeRequest).toHaveBeenCalledTimes(4)
+    expect(completeRequest).toHaveBeenCalledTimes(4)
+    vi.useRealTimers()
+  })
+
+  it('does not retry or swallow an automation pause before a Wikimedia request', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(searchWikimedia('pause-test', 0, async () => {
+      throw new AutomationPauseSignal('Pause requested')
+    })).rejects.toBeInstanceOf(AutomationPauseSignal)
+
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -13,13 +13,18 @@ body { margin: 0; }
 .automation-action:disabled { opacity: .6; cursor: wait; }
 .automation-message { margin: 10px 0 0; color: #687269; font-size: 12px; }
 .automation-error { color: #b94b23; }
+.automation-retry-countdown { margin: 12px 0 0; color: #765d16; font-size: 12px; font-variant-numeric: tabular-nums; }
+.automation-event { margin: 8px 0 0; font-size: 11px; }
+.automation-event time { margin-left: 6px; color: #687269; font-variant-numeric: tabular-nums; }
+.automation-event-paused { color: #b94b23; }
+.automation-event-restarted { color: #477a35; }
 .automation-current { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(0, 2fr); gap: 12px; margin-top: 12px; padding: 11px 12px; border: 1px solid #d9dfcf; background: #fffaf0; }
 .automation-current div { min-width: 0; }
 .automation-current span { display: block; margin-bottom: 4px; color: #687269; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .automation-current strong { display: block; color: #243126; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .automation-progress-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: #465447; font-size: 11px; font-variant-numeric: tabular-nums; }
 .automation-progress-row progress { width: min(420px, 60%); height: 8px; accent-color: #6fa63a; }
-.automation-details { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; color: #687269; font-size: 11px; }
+.automation-details { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; color: #687269; font-size: 11px; font-variant-numeric: tabular-nums; }
 .tool-layout { max-width: 1160px; margin: 0 auto; }
 .prompt-row { display: grid; grid-template-columns: 280px minmax(0, 1fr); border-bottom: 1px solid #d9dfcf; }
 .prompt-summary { padding: 28px 28px 28px 44px; border-right: 1px solid #d9dfcf; }

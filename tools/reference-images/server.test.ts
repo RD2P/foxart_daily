@@ -18,6 +18,7 @@ async function createProjectRoot() {
 
 afterEach(async () => {
   await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })))
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -101,6 +102,18 @@ describe('reference metadata reader', () => {
     await expect(readFile(orphanPath, 'utf8')).resolves.toBe('keep this file')
     await expect(access(path.join(imageDirectory, 'pear-02.webp'))).resolves.toBeUndefined()
   })
+
+  it('fails remote host validation when DNS does not resolve in time', async () => {
+    const root = await createProjectRoot()
+    vi.spyOn(dns, 'lookup').mockImplementation(() => new Promise(() => {}) as never)
+
+    const savePromise = saveReferenceImage(root, {
+      promptId: 'pear',
+      sourceUrl: 'https://upload.wikimedia.org/image.jpg',
+      attribution: 'Pear image',
+    }, createMetadataWriteLock())
+    await expect(savePromise).rejects.toThrow('The host DNS lookup timed out')
+  }, 15_000)
 })
 
 describe('Wikimedia retry timing', () => {

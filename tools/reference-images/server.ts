@@ -15,6 +15,7 @@ import {
 } from './automation.js'
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
+const DNS_LOOKUP_TIMEOUT_MS = 10_000
 const SUPPORTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
 const SEARCH_RETRY_DELAYS_MS = [500, 1000, 2000]
 const SEARCH_BATCH_SIZE = 20
@@ -74,6 +75,20 @@ function isPrivateIpv6(address: string) {
   return normalized === '::' || normalized === '::1' || normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe80:')
 }
 
+async function lookupRemoteHost(host: string) {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      dns.lookup(host, { all: true }),
+      new Promise<never>((_resolve, reject) => {
+        timeout = setTimeout(() => reject(new Error('The host DNS lookup timed out')), DNS_LOOKUP_TIMEOUT_MS)
+      }),
+    ])
+  } finally {
+    if (timeout) clearTimeout(timeout)
+  }
+}
+
 async function validateRemoteUrl(rawUrl: string) {
   let url: URL
   try {
@@ -92,7 +107,7 @@ async function validateRemoteUrl(rawUrl: string) {
 
   const addresses = net.isIP(host)
     ? [host]
-    : (await dns.lookup(host, { all: true })).map((entry) => entry.address)
+    : (await lookupRemoteHost(host)).map((entry) => entry.address)
 
   if (!addresses.length) throw new Error('The host could not be resolved')
   for (const address of addresses) {
@@ -221,7 +236,7 @@ async function readAutomationState(projectRoot: string): Promise<AutomationState
   if (
     !state
     || state.version !== 1
-    || !['idle', 'running', 'paused', 'completed'].includes(state.status)
+    || !['idle', 'running', 'retrying', 'paused', 'completed'].includes(state.status)
     || !Array.isArray(state.targets)
   ) {
     throw new Error('The saved automation checkpoint is invalid')

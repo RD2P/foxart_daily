@@ -728,6 +728,92 @@
         "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Hazy_blue_hour_in_Grand_Canyon.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "downloadedAt": "2026-12-31T22:48:02.517Z",
         "attribution": "Hazy blue hour in Grand Canyon.JPG"
+      },
+      {
+        "path": "/images/blue-hour-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Tower_in_Uptown%2C_Saanich%2C_British_Columbia%2C_Canada_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:00:22.661Z",
+        "attribution": "Tower in Uptown, Saanich, British Columbia, Canada 05.jpg"
+      }
+    ]
+  },
+  "noon": {
+    "images": [
+      {
+        "path": "/images/noon-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Gary_Cooper_in_High_Noon_1952.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:00:57.639Z",
+        "attribution": "Gary Cooper in High Noon 1952.JPG"
+      },
+      {
+        "path": "/images/noon-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Carrie_Elkin_High_Noon_Saloon_Madison_WI_August_2010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:01:03.075Z",
+        "attribution": "Carrie Elkin High Noon Saloon Madison WI August 2010.jpg"
+      }
+    ]
+  },
+  "dawn": {
+    "images": [
+      {
+        "path": "/images/dawn-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/45/Light_bulb_Edison_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:01:23.378Z",
+        "attribution": "Light bulb Edison 2.jpg"
+      },
+      {
+        "path": "/images/dawn-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Light_painting_screw.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:01:27.950Z",
+        "attribution": "Light painting screw.jpg"
+      }
+    ]
+  },
+  "brass": {
+    "images": [
+      {
+        "path": "/images/brass-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/95/Brass.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:02:33.486Z",
+        "attribution": "Brass.jpg"
+      },
+      {
+        "path": "/images/brass-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Akan_MHNT.ETH.2010.25.074-fond_blanc.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:02:39.592Z",
+        "attribution": "Akan MHNT.ETH.2010.25.074-fond blanc.jpg"
+      }
+    ]
+  },
+  "paper": {
+    "images": [
+      {
+        "path": "/images/paper-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/54/2015_Papiernia_w_Dusznikach-Zdroju_02.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:03:09.819Z",
+        "attribution": "2015 Papiernia w Dusznikach-Zdroju 02.JPG"
+      },
+      {
+        "path": "/images/paper-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Cattail-handmade-paper-3d-1280.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:03:14.541Z",
+        "attribution": "Cattail-handmade-paper-3d-1280.jpg"
+      }
+    ]
+  },
+  "glass": {
+    "images": [
+      {
+        "path": "/images/glass-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Macro_detail_of_hand-blown_bowl_from_The_World_of_Glass.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:03:29.133Z",
+        "attribution": "Macro detail of hand-blown bowl from The World of Glass.jpg"
+      },
+      {
+        "path": "/images/glass-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d6/0_Le_ma%C3%AEtre_verrier_Werner_Garcia_%281%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T23:03:35.826Z",
+        "attribution": "0 Le maître verrier Werner Garcia (1).JPG"
       }
     ]
   }

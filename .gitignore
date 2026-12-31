@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+/.reference-images-cli.lock
 public/images/*.automation-*
 public/images/*.tmp
 src/features/prompts/data/reference-images.json.*.tmp

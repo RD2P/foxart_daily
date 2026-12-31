@@ -1,0 +1,1 @@
+"""Standalone reference-image collection for Foxart Daily."""

@@ -81,7 +81,7 @@ Common commands:
 
 ## Prompt system
 
-Prompt elements are kept in `src/features/prompts/prompts.ts`. Each element has:
+Prompt elements are kept in `src/features/prompts/data/prompt-elements.json` and shared by the app and standalone collection CLI. Each element has:
 
 - A stable unique ID
 - A display name
@@ -155,6 +155,34 @@ The tool validates URLs and blocks non-HTTP(S) protocols, credentials, non-stand
 
 No downloader code or routes are included in the production application bundle.
 
+## Standalone reference-image CLI
+
+The Python CLI runs directly in a terminal and does not require Vite or the browser manager. It tops every prompt up to two images by default, including prompts that already have one image. Three workers run concurrently, while outbound requests are spaced by one second and Wikimedia `Retry-After` guidance is honored.
+
+Requirements: Python 3.11 or newer, Pillow, and Rich. From the repository root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e tools/reference-images-cli
+.venv/bin/foxart-reference-images --dry-run
+```
+
+Run a limited collection before filling the full catalog:
+
+```sh
+.venv/bin/foxart-reference-images --limit-prompts 1 --max-images 1
+```
+
+Run the default two-images-per-prompt collection:
+
+```sh
+.venv/bin/foxart-reference-images
+```
+
+Use `--target-count`, `--workers`, `--request-interval`, `--prompt-id`, `--limit-prompts`, and `--max-images` to adjust the run. The live terminal display shows each worker's current prompt and action, successful image count, elapsed time, and estimated remaining time. A dry run prints missing counts without making network requests. `--project-root` can point the CLI at another Foxart Daily checkout.
+
+The CLI writes WebP assets to `public/images/` and merges records into `src/features/prompts/data/reference-images.json`, preserving existing images and metadata. Stop the browser reference-image automation before running the CLI; the CLI also locks out another CLI process. Failed prompts are listed at the end and can be retried safely; existing image sources and files are skipped.
+
 ## Project structure
 
 ```text
@@ -171,10 +199,13 @@ src/
 └── App.tsx
 
 tools/
-└── reference-images/
-    ├── app.ts
-    ├── server.ts
-    └── styles.css
+├── reference-images/
+│   ├── app.ts
+│   ├── server.ts
+│   └── styles.css
+└── reference-images-cli/
+    ├── pyproject.toml
+    └── foxart_reference_images_cli/
 
 public/
 ├── icons/

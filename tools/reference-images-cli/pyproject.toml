@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "foxart-reference-images-cli"
+version = "0.1.0"
+description = "Download Wikimedia reference images for Foxart Daily"
+requires-python = ">=3.11"
+dependencies = ["Pillow>=10", "rich>=13"]
+
+[project.scripts]
+foxart-reference-images = "foxart_reference_images_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["foxart_reference_images_cli*"]

@@ -4,9 +4,9 @@ Foxart Daily is an offline-first drawing prompt PWA for local, distraction-free 
 
 ## Current status
 
-The application shell and bright editorial interface are implemented. The prompt library, deterministic prompt assembly, configurable prompt combinations, category filtering, reference-image preference, PWA configuration, and development reference-image tool are implemented.
+The application shell and bright editorial interface are implemented. The prompt library, deterministic prompt assembly, configurable prompt combinations, category filtering, reference-image preference, local session persistence, Activity calendar, Statistics summaries, PWA configuration, and development reference-image tool are implemented.
 
-Session persistence, the activity calendar, statistics, data import/export, and theme switching still need completion before the app is feature-complete.
+Automatic cloud backup and account access, and data import/export still need completion before the app is feature-complete. Light and dark appearance selection is available in Settings.
 
 ## Quick start
 
@@ -35,7 +35,7 @@ Common commands:
 - Vite 8
 - Tailwind CSS 4
 - Zustand for preferences and application state
-- Dexie.js for future IndexedDB session persistence
+- Dexie.js for IndexedDB session persistence
 - date-fns for dates
 - lucide-react for icons
 - vite-plugin-pwa for PWA output
@@ -49,18 +49,21 @@ Common commands:
 - Shows the combined title, description, categories, and tags
 - Supports optional downloaded reference images
 - Provides 5-, 10-, and 15-minute session choices
-- Includes an in-progress session timer interface
+- Supports custom session lengths from 1 to 180 minutes
+- Saves active, paused, and completed sessions to IndexedDB
+- Restores an in-progress session after a page refresh
+- Calculates elapsed time from timestamps and shows today's saved total
 
 ### Activity
 
 - Provides month navigation and a GitHub-style calendar layout
 - Intensity bands are defined for 0, 1–4, 5–9, 10–19, 20–29, and 30+ minutes
-- Real session totals will be connected once persistence is complete
+- Shows each day's recorded minutes, session count, and intensity
 
 ### Statistics
 
-- Displays weekly and monthly summary placeholders
-- Planned metrics include sessions, active days, averages, streaks, and top categories
+- Displays current-week and current-month totals from saved sessions
+- Includes session counts, active days, average session length, monthly longest streak, and most frequent prompt category
 
 ### Settings
 
@@ -170,9 +173,11 @@ The development tool is intentionally kept outside `src/` so it is not imported 
 
 ## Local data
 
-User preferences are persisted with Zustand in browser storage.
+User preferences are persisted with Zustand in browser storage. Drawing sessions are stored in IndexedDB through Dexie and survive page refreshes on that browser and device. Elapsed duration is stored in seconds, and a session's activity is attributed to its local start date. Activity intensity floors partial minutes; an active day requires any positive recorded duration.
 
-Dexie.js is configured for IndexedDB session persistence, but completed session storage and JSON data import/export are not yet implemented.
+Session data is currently device-local. Clearing browser data or changing devices can remove or strand that history. Automatic cloud backup, account sign-in, and JSON data import/export are not yet implemented.
+
+The deployed app is a public static site unless deployment-level access controls are enabled. IndexedDB is persistence, not access control: anyone with the site URL can use the app, and browser-local records should not be treated as confidential. A shared site password can deter casual visitors but cannot separate the two users' records. Separate-device cloud history requires authenticated accounts and server-enforced per-user data access.
 
 Downloaded prompt assets and metadata are repository files. They are not fetched from a backend or cloud service at runtime.
 
@@ -185,6 +190,8 @@ The PWA is installable from supporting desktop and mobile browsers.
 ## Netlify deployment
 
 The repository includes `netlify.toml` with the production build command and publish directory. Connect the GitHub repository to Netlify, use `master` as the production branch, and let Netlify deploy `dist/` after each push. The app is served from the domain root, so local and production asset paths use Vite's default `/` base.
+
+No authentication or cloud database is configured in the current deployment. Do not rely on the public static site or local browser storage to restrict access. To keep casual visitors out, use deployment-level password protection where available; for distinct private histories and automatic backup, add account authentication and database row-level access policies.
 
 The service worker precaches the app shell and icons. Reference images are cached as they are viewed, with a 100-image cap and a 30-day expiration, rather than all being precached during installation.
 

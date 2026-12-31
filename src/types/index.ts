@@ -56,8 +56,15 @@ export interface ArtPrompt {
 export interface DrawingSession {
   id: string
   promptId: string
+  promptTitle: string
+  categories: PromptCategory[]
   startTimestamp: number
   endTimestamp: number | null
+  /** Elapsed drawing time, in seconds. */
   actualDuration: number
+  targetDurationSeconds: number
   date: string
+  status: 'active' | 'paused' | 'completed'
+  lastStartedAt: number | null
+  updatedAt: number
 }

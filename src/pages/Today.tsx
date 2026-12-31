@@ -1,38 +1,116 @@
 import { useEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
-import { ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Play } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Pause, Play } from 'lucide-react'
 import { getDailyPrompt } from '../features/prompts/prompts'
+import { getDayTotalSeconds, getElapsedSeconds, getLocalDateKey, getOpenSession, listSessions, pauseSession, resumeSession, startSession, completeSession } from '../features/sessions/sessions'
 import { useAppStore } from '../stores/appStore'
+import type { DrawingSession } from '../types'
 
 export function Today() {
   const {
-    enabledPromptCategories, promptElementCount, showReferenceImages, setShowReferenceImages,
+    defaultDuration, enabledPromptCategories, promptElementCount,
+    showReferenceImages, setShowReferenceImages,
   } = useAppStore()
-  const [duration, setDuration] = useState(10)
+  const [duration, setDuration] = useState(defaultDuration)
   const [customDurationOpen, setCustomDurationOpen] = useState(false)
   const [customDurationMinutes, setCustomDurationMinutes] = useState('20')
-  const [sessionStarted, setSessionStarted] = useState(false)
-  const [secondsLeft, setSecondsLeft] = useState(duration * 60)
+  const [sessions, setSessions] = useState<DrawingSession[]>([])
+  const [activeSession, setActiveSession] = useState<DrawingSession>()
+  const [now, setNow] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
   const [referenceIndex, setReferenceIndex] = useState(0)
   const touchStartX = useRef<number | null>(null)
+  const completionInProgress = useRef(new Set<string>())
   const prompt = getDailyPrompt(new Date(), enabledPromptCategories, promptElementCount)
   const referencePaths = prompt.referenceImagePaths
   const activeReferenceIndex = Math.min(referenceIndex, Math.max(0, referencePaths.length - 1))
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([listSessions(), getOpenSession()])
+      .then(([savedSessions, openSession]) => {
+        if (cancelled) return
+        setSessions(savedSessions)
+        setActiveSession(openSession)
+        setNow(Date.now())
+        if (openSession) setDuration(Math.ceil(openSession.targetDurationSeconds / 60))
+      })
+      .catch(() => { if (!cancelled) setError('Saved sessions could not be loaded.') })
+      .finally(() => { if (!cancelled) setIsLoading(false) })
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    if (activeSession?.status !== 'active') return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [activeSession?.id, activeSession?.status])
+
+  useEffect(() => {
+    if (
+      !activeSession
+      || activeSession.status !== 'active'
+      || getElapsedSeconds(activeSession, now) < activeSession.targetDurationSeconds
+      || completionInProgress.current.has(activeSession.id)
+    ) return
+
+    completionInProgress.current.add(activeSession.id)
+    void completeSession(activeSession, now)
+      .then(async (completed) => {
+        setActiveSession(completed)
+        setSessions(await listSessions())
+      })
+      .catch(() => {
+        completionInProgress.current.delete(activeSession.id)
+        setError('The finished session could not be saved.')
+      })
+  }, [activeSession, now])
 
   const moveReference = (direction: -1 | 1) => {
     if (!referencePaths.length) return
     setReferenceIndex((index) => (index + direction + referencePaths.length) % referencePaths.length)
   }
 
-  useEffect(() => {
-    if (!sessionStarted) return
-    const timer = window.setInterval(() => {
-      setSecondsLeft((value) => Math.max(0, value - 1))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [sessionStarted])
+  const persistSession = async (session: DrawingSession) => {
+    setActiveSession(session)
+    setSessions(await listSessions())
+    setNow(session.updatedAt)
+    setError('')
+  }
 
+  const toggleSession = async () => {
+    try {
+      if (!activeSession || activeSession.status === 'completed') {
+        completionInProgress.current.clear()
+        await persistSession(await startSession(prompt, duration * 60))
+      } else if (activeSession.status === 'active') {
+        await persistSession(await pauseSession(activeSession))
+      } else {
+        await persistSession(await resumeSession(activeSession))
+      }
+    } catch {
+      setError('The session could not be saved. Please try again.')
+    }
+  }
+
+  const finishSession = async () => {
+    if (!activeSession || activeSession.status === 'completed') return
+    try {
+      await persistSession(await completeSession(activeSession))
+    } catch {
+      setError('The session could not be finished. Please try again.')
+    }
+  }
+
+  const sessionIsOpen = activeSession !== undefined && activeSession.status !== 'completed'
+  const sessionIsRunning = activeSession?.status === 'active'
+  const elapsedSeconds = activeSession ? getElapsedSeconds(activeSession, now) : 0
+  const secondsLeft = activeSession
+    ? Math.max(0, activeSession.targetDurationSeconds - elapsedSeconds)
+    : duration * 60
   const time = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`
+  const todaySeconds = getDayTotalSeconds(sessions, getLocalDateKey(now), now)
 
   return (
     <div className="page today-page">
@@ -51,7 +129,7 @@ export function Today() {
             {showReferenceImages ? <EyeOff size={16} /> : <Eye size={16} />}
             {showReferenceImages ? 'Hide references' : 'Show references'}
           </button>
-          <div className="day-total"><span>Today</span><strong>0 min</strong></div>
+          <div className="day-total"><span>Today</span><strong>{Math.floor(todaySeconds / 60)} min</strong></div>
         </div>
       </header>
 
@@ -107,7 +185,7 @@ export function Today() {
                           className={index === activeReferenceIndex ? 'active' : ''}
                           onClick={() => setReferenceIndex(index)}
                           aria-label={`Show reference ${index + 1} of ${referencePaths.length}`}
-                          aria-current={index === activeReferenceIndex ? 'true' : undefined}
+                          aria-current={activeReferenceIndex === index ? 'true' : undefined}
                         />
                       ))}
                     </div>
@@ -132,26 +210,23 @@ export function Today() {
               <button
                 type="button"
                 key={minutes}
+                disabled={sessionIsOpen}
                 className={duration === minutes && !customDurationOpen ? 'duration-button active' : 'duration-button'}
-                onClick={() => {
-                  setDuration(minutes)
-                  setSecondsLeft(minutes * 60)
-                  setSessionStarted(false)
-                  setCustomDurationOpen(false)
-                }}
+                onClick={() => { setDuration(minutes); setCustomDurationOpen(false) }}
               >
                 {minutes} min
               </button>
             ))}
             <button
               type="button"
+              disabled={sessionIsOpen}
               className={customDurationOpen || ![5, 10, 15].includes(duration) ? 'duration-button active' : 'duration-button'}
-              onClick={() => { setCustomDurationOpen((open) => !open); setSessionStarted(false) }}
+              onClick={() => setCustomDurationOpen((open) => !open)}
               aria-expanded={customDurationOpen}
               aria-controls="custom-duration-form"
             ><Clock3 size={15} /> Custom</button>
           </div>
-          {customDurationOpen && (
+          {customDurationOpen && !sessionIsOpen && (
             <form
               id="custom-duration-form"
               className="custom-duration-form"
@@ -160,8 +235,6 @@ export function Today() {
                 const minutes = Number(customDurationMinutes)
                 if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180) return
                 setDuration(minutes)
-                setSecondsLeft(minutes * 60)
-                setSessionStarted(false)
                 setCustomDurationOpen(false)
               }}
             >
@@ -181,15 +254,25 @@ export function Today() {
           )}
         </div>
 
-        <button
-          type="button"
-          className={sessionStarted ? 'start-button pause' : 'start-button'}
-          onClick={() => setSessionStarted((started) => !started)}
-        >
-          <Play size={18} fill="currentColor" />
-          {sessionStarted ? `Pause · ${time}` : 'Start session'}
-        </button>
+        <div className="session-actions">
+          <button
+            type="button"
+            className={sessionIsRunning ? 'start-button pause' : 'start-button'}
+            onClick={() => { void toggleSession() }}
+            disabled={isLoading}
+            aria-live="polite"
+          >
+            {sessionIsRunning ? <Pause size={18} fill="currentColor" /> : activeSession?.status === 'paused' ? <Play size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+            {sessionIsRunning ? `Pause · ${time}` : activeSession?.status === 'paused' ? `Resume · ${time}` : 'Start session'}
+          </button>
+          {sessionIsOpen && (
+            <button type="button" className="finish-button" onClick={() => { void finishSession() }}>
+              <Check size={17} /> Finish
+            </button>
+          )}
+        </div>
       </section>
+      {error && <p className="session-error" role="alert">{error}</p>}
     </div>
   )
 }

@@ -616,6 +616,76 @@
         "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/91/Flexopecten_ponticus_2008_G1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "downloadedAt": "2026-12-31T22:31:17.312Z",
         "attribution": "Flexopecten ponticus 2008 G1.jpg"
+      },
+      {
+        "path": "/images/shell-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/20/Astralium_calcar_01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:41:27.865Z",
+        "attribution": "Astralium calcar 01.JPG"
+      }
+    ]
+  },
+  "summer-rain": {
+    "images": [
+      {
+        "path": "/images/summer-rain-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/71/Bangkok_summer_rain_-_2017-05-13_%28002%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:41:43.179Z",
+        "attribution": "Bangkok summer rain - 2017-05-13 (002).jpg"
+      },
+      {
+        "path": "/images/summer-rain-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Bangkok_summer_rain_-_2017-05-13_%28003%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:41:47.743Z",
+        "attribution": "Bangkok summer rain - 2017-05-13 (003).jpg"
+      }
+    ]
+  },
+  "fog": {
+    "images": [
+      {
+        "path": "/images/fog-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/46/Morning_Fog_at_GGB.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:42:53.145Z",
+        "attribution": "Morning Fog at GGB.JPG"
+      },
+      {
+        "path": "/images/fog-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/61/Canada_Geese_and_morning_fog.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:42:57.976Z",
+        "attribution": "Canada Geese and morning fog.jpg"
+      }
+    ]
+  },
+  "thunderstorm": {
+    "images": [
+      {
+        "path": "/images/thunderstorm-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Blitze_IMGP6376_wp.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:43:08.014Z",
+        "attribution": "Blitze IMGP6376 wp.jpg"
+      },
+      {
+        "path": "/images/thunderstorm-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/07/ISS-20_Thunderstorms_on_the_Brazilian_Horizon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:43:13.190Z",
+        "attribution": "ISS-20 Thunderstorms on the Brazilian Horizon.jpg"
+      }
+    ]
+  },
+  "autumn": {
+    "images": [
+      {
+        "path": "/images/autumn-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Storfjorden_autumn%2C_2009_09.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:44:02.182Z",
+        "attribution": "Storfjorden autumn, 2009 09.jpg"
+      },
+      {
+        "path": "/images/autumn-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/37/Egon_Schiele_-_Small_Tree_in_Late_Autumn_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T22:44:06.922Z",
+        "attribution": "Egon Schiele - Small Tree in Late Autumn - Google Art Project.jpg"
       }
     ]
   }

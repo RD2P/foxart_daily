@@ -1,4 +1,5 @@
 import { promptElements } from '../../src/features/prompts/prompts'
+import { isAutomationPromptFocused, type AutomationUiStatus } from './automation-view'
 
 interface ReferenceImage {
   path: string
@@ -34,7 +35,7 @@ interface Draft {
 }
 
 interface AutomationStatus {
-  status: 'idle' | 'running' | 'retrying' | 'paused' | 'completed'
+  status: AutomationUiStatus
   targets: Array<{
     promptId: string
     name: string
@@ -656,8 +657,7 @@ function visiblePromptIds() {
 }
 
 function isAutomationFocused() {
-  return (automationStatus?.status === 'running' || automationStatus?.status === 'paused')
-    && Boolean(automationStatus.currentPromptId)
+  return isAutomationPromptFocused(automationStatus?.status, automationStatus?.currentPromptId)
 }
 
 void initialize()

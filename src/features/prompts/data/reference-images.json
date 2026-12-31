@@ -336,5 +336,53 @@
         "attribution": "Hekeng - Yongsheng Lou - inside - courtyard - DSCF3011.JPG"
       }
     ]
+  },
+  "stairs": {
+    "images": [
+      {
+        "path": "/images/stairs-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Masandrivskyi_Palace_%28Winding_staircase%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T05:03:01.357Z",
+        "attribution": "Masandrivskyi Palace (Winding staircase).jpg"
+      },
+      {
+        "path": "/images/stairs-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Winding_staircase_of_a_turret.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T05:03:11.129Z",
+        "attribution": "Winding staircase of a turret.jpg"
+      }
+    ]
+  },
+  "greenhouse": {
+    "images": [
+      {
+        "path": "/images/greenhouse-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Greenhouse_BotGardDresden070219S.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T05:05:22.382Z",
+        "attribution": "Greenhouse BotGardDresden070219S.jpg"
+      },
+      {
+        "path": "/images/greenhouse-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/97/Derelict_Greenhouse_-_geograph.org.uk_-_146073.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T05:05:32.412Z",
+        "attribution": "Derelict Greenhouse - geograph.org.uk - 146073.jpg"
+      }
+    ]
+  },
+  "art-nouveau": {
+    "images": [
+      {
+        "path": "/images/art-nouveau-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/41/Art_Nouveau_jewel_design_dise%C3%B1o_joya_modernista.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T05:06:02.332Z",
+        "attribution": "Art Nouveau jewel design diseño joya modernista.jpg"
+      },
+      {
+        "path": "/images/art-nouveau-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/61/Fa%C3%A7ade_Art_Nouveau%2C_rue_Gambetta.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T05:06:13.856Z",
+        "attribution": "Façade Art Nouveau, rue Gambetta.jpg"
+      }
+    ]
   }
 }

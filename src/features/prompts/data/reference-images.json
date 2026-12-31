@@ -208,5 +208,69 @@
         "attribution": "Nostalgia 02.jpg"
       }
     ]
+  },
+  "teapot": {
+    "images": [
+      {
+        "path": "/images/teapot-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/73/Teapot_%28PSF%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:03:32.319Z",
+        "attribution": "Teapot (PSF).png"
+      },
+      {
+        "path": "/images/teapot-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Teapot_2010_G1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:03:34.998Z",
+        "attribution": "Teapot 2010 G1.jpg"
+      }
+    ]
+  },
+  "red-scarf": {
+    "images": [
+      {
+        "path": "/images/red-scarf-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Anthony_van_Dyck%2C_Portrait_of_a_Commander_in_Armour%2C_with_a_Red_Scarf..JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:03:55.869Z",
+        "attribution": "Anthony van Dyck, Portrait of a Commander in Armour, with a Red Scarf..JPG"
+      },
+      {
+        "path": "/images/red-scarf-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Beckmann_-_Self-portrait_with_Red_Scarf_%281917%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:04:01.871Z",
+        "attribution": "Beckmann - Self-portrait with Red Scarf (1917).jpg"
+      }
+    ]
+  },
+  "rain-coat": {
+    "images": [
+      {
+        "path": "/images/rain-coat-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/29/Yellow_Raincoat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:04:09.844Z",
+        "attribution": "Yellow Raincoat.jpg"
+      },
+      {
+        "path": "/images/rain-coat-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/F%C3%A4ltuniform_m59_med_regnrock_och_byxholkar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:04:12.981Z",
+        "attribution": "Fältuniform m59 med regnrock och byxholkar.jpg"
+      }
+    ]
+  },
+  "basket-hat": {
+    "images": [
+      {
+        "path": "/images/basket-hat-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/16/Unidentified_hat-like_Indian_basket_on_display%2C_ca.1900_%28CHS-3951%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:04:22.457Z",
+        "attribution": "Unidentified hat-like Indian basket on display, ca.1900 (CHS-3951).jpg"
+      },
+      {
+        "path": "/images/basket-hat-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Saffronfarm-860808.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2026-12-31T04:04:23.732Z",
+        "attribution": "Saffronfarm-860808.jpg"
+      }
+    ]
   }
 }

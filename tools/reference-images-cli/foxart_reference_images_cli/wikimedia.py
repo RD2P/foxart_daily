@@ -17,11 +17,16 @@ USER_AGENT = "Foxart-Daily-Reference-CLI/1.0 (local drawing-practice tool)"
 MAX_SEARCH_OFFSET = 5000
 SEARCH_BATCH_SIZE = 20
 MAX_RETRIES = 4
+DEFAULT_MAX_RETRY_WAIT = 60.0
 
 StatusCallback = Callable[[str], None]
 
 
 class WikimediaError(RuntimeError):
+    pass
+
+
+class WikimediaDeferredError(WikimediaError):
     pass
 
 
@@ -102,12 +107,27 @@ class WikimediaClient:
     def __init__(
         self,
         request_interval: float = 1.0,
+        max_retry_wait: float = DEFAULT_MAX_RETRY_WAIT,
         opener=None,
         sleep: Callable[[float], None] = time.sleep,
     ):
         self._opener = opener or build_opener(WikimediaRedirectHandler())
         self._sleep = sleep
         self._pacer = RequestPacer(request_interval, sleep)
+        self._max_retry_wait = max_retry_wait
+
+    def _wait_before_retry(
+        self,
+        delay: float,
+        message: str,
+        on_status: StatusCallback | None,
+    ) -> None:
+        if delay > self._max_retry_wait:
+            raise WikimediaDeferredError(
+                f"Wikimedia requested a {math.ceil(delay)}s retry wait, above the "
+                f"{self._max_retry_wait:g}s limit; prompt deferred"
+            )
+        wait_with_countdown(delay, message, on_status, self._sleep)
 
     def search(
         self,
@@ -143,7 +163,7 @@ class WikimediaClient:
                 if attempt == MAX_RETRIES:
                     raise WikimediaError(api_error.get("info") or "Wikimedia search remained busy")
                 delay = max(1.0 * (2**attempt), parse_retry_after(headers.get("Retry-After")))
-                wait_with_countdown(delay, "Wikimedia search busy; retrying", on_status, self._sleep)
+                self._wait_before_retry(delay, "Wikimedia search busy; retrying", on_status)
                 continue
             if api_error:
                 raise WikimediaError(api_error.get("info") or "Wikimedia search failed")
@@ -184,7 +204,7 @@ class WikimediaClient:
                 retry_after = error.headers.get("Retry-After")
                 error.close()
                 delay = max(1.0 * (2**attempt), parse_retry_after(retry_after))
-                wait_with_countdown(delay, "Wikimedia busy; retrying", on_status, self._sleep)
+                self._wait_before_retry(delay, "Wikimedia busy; retrying", on_status)
             except (URLError, TimeoutError, OSError) as error:
                 if attempt == MAX_RETRIES:
                     raise WikimediaError(f"Wikimedia request failed: {error}") from error

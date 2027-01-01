@@ -157,7 +157,7 @@ No downloader code or routes are included in the production application bundle.
 
 ## Standalone reference-image CLI
 
-The Python CLI runs directly in a terminal and does not require Vite or the browser manager. It tops every prompt up to two images by default, including prompts that already have one image. Three workers run concurrently, while outbound requests are spaced by one second and Wikimedia `Retry-After` guidance is honored.
+The Python CLI runs directly in a terminal and does not require Vite or the browser manager. It tops every prompt up to two images by default, including prompts that already have one image. Three workers run concurrently, while outbound requests are spaced by one second and Wikimedia `Retry-After` guidance is honored up to a 60-second maximum wait. If Wikimedia requests a longer delay, the CLI defers that prompt and continues with other prompts.
 
 Requirements: Python 3.11 or newer, Pillow, and Rich. From the repository root:
 
@@ -179,7 +179,7 @@ Run the default two-images-per-prompt collection:
 .venv/bin/foxart-reference-images
 ```
 
-Use `--target-count`, `--workers`, `--request-interval`, `--prompt-id`, `--limit-prompts`, and `--max-images` to adjust the run. The live terminal display shows each worker's current prompt and action, successful image count, elapsed time, and estimated remaining time. A dry run prints missing counts without making network requests. `--project-root` can point the CLI at another Foxart Daily checkout.
+Use `--target-count`, `--workers`, `--request-interval`, `--max-retry-wait`, `--prompt-id`, `--limit-prompts`, and `--max-images` to adjust the run. The live terminal display shows each worker's current prompt and action, successful image count, elapsed time, and estimated remaining time. A dry run prints missing counts without making network requests. `--project-root` can point the CLI at another Foxart Daily checkout.
 
 The CLI writes WebP assets to `public/images/` and merges records into `src/features/prompts/data/reference-images.json`, preserving existing images and metadata. Stop the browser reference-image automation before running the CLI; the CLI also locks out another CLI process. Failed prompts are listed at the end and can be retried safely; existing image sources and files are skipped.
 

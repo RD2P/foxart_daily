@@ -5,7 +5,7 @@ from typing import Any, Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from .storage import ImageStore
-from .wikimedia import Candidate, WikimediaClient
+from .wikimedia import Candidate, WikimediaClient, WikimediaDeferredError
 
 
 @dataclass(frozen=True)
@@ -111,6 +111,7 @@ def _collect_prompt(
     last_error = None
     while saved < target.needed:
         storage_failed = False
+        deferred = False
         on_status(worker_id, target.name, "Searching Commons")
         try:
             page = client.search(
@@ -118,6 +119,11 @@ def _collect_prompt(
                 offset,
                 lambda message: on_status(worker_id, target.name, message),
             )
+        except WikimediaDeferredError as error:
+            last_error = str(error)
+            deferred = True
+            on_status(worker_id, target.name, f"Deferred: {error}")
+            break
         except Exception as error:
             last_error = str(error)
             break
@@ -136,6 +142,10 @@ def _collect_prompt(
                 )
             except Exception as error:
                 last_error = str(error)
+                if isinstance(error, WikimediaDeferredError):
+                    deferred = True
+                    on_status(worker_id, target.name, f"Deferred: {error}")
+                    break
                 on_status(worker_id, target.name, f"Skipped image: {error}")
                 continue
             try:
@@ -157,6 +167,8 @@ def _collect_prompt(
             break
         if storage_failed:
             break
+        if deferred:
+            break
         if page.next_offset is None or page.next_offset <= offset:
             break
         offset = page.next_offset
@@ -164,5 +176,9 @@ def _collect_prompt(
     error = None
     if saved < target.needed:
         error = last_error or f"Only found {saved} of {target.needed} requested images"
-    on_status(worker_id, target.name, "Complete" if error is None else "Needs follow-up")
+    if deferred:
+        final_status = "Deferred: retry later"
+    else:
+        final_status = "Complete" if error is None else "Needs follow-up"
+    on_status(worker_id, target.name, final_status)
     return PromptResult(target.prompt_id, saved, target.needed, error)

@@ -18,6 +18,7 @@ from foxart_reference_images_cli.wikimedia import (
     Candidate,
     SearchPage,
     WikimediaClient,
+    WikimediaDeferredError,
     parse_retry_after,
     wait_with_countdown,
 )
@@ -153,6 +154,25 @@ class ReferenceImageCliTests(unittest.TestCase):
         self.assertEqual(opener.calls, 2)
         self.assertEqual(waits, [1.0])
 
+    def test_http_retry_after_over_limit_defers_without_sleeping(self):
+        headers = Message()
+        headers["Retry-After"] = "501"
+
+        class FakeOpener:
+            calls = 0
+
+            def open(self, request, timeout):
+                self.calls += 1
+                raise HTTPError(request.full_url, 503, "Busy", headers, BytesIO())
+
+        waits = []
+        opener = FakeOpener()
+        client = WikimediaClient(request_interval=0, opener=opener, sleep=waits.append)
+        with self.assertRaisesRegex(WikimediaDeferredError, "501s retry wait"):
+            client._request_bytes("https://commons.wikimedia.org/w/api.php", 1024, None)
+        self.assertEqual(opener.calls, 1)
+        self.assertEqual(waits, [])
+
     def test_retry_countdown_updates_status_and_parses_retry_after(self):
         waits = []
         statuses = []
@@ -175,6 +195,88 @@ class ReferenceImageCliTests(unittest.TestCase):
         page = FakeClient(request_interval=0, sleep=waits.append).search("Pear", 0)
         self.assertEqual(page.candidates, [])
         self.assertEqual(waits, [1.0])
+
+    def test_busy_search_retry_after_over_limit_defers_without_sleeping(self):
+        busy = {"error": {"code": "cirrussearch-too-busy-error", "info": "Busy"}}
+
+        class FakeClient(WikimediaClient):
+            def _request_bytes(self, url, max_bytes, on_status):
+                return json.dumps(busy).encode(), {"Retry-After": "600"}
+
+        waits = []
+        client = FakeClient(request_interval=0, sleep=waits.append)
+        with self.assertRaisesRegex(WikimediaDeferredError, "600s retry wait"):
+            client.search("Pear", 0)
+        self.assertEqual(waits, [])
+
+    def test_download_retry_over_limit_defers_only_that_prompt(self):
+        targets = [
+            PromptTarget("pear", "Pear", 1, frozenset()),
+            PromptTarget("shell", "Sea shell", 1, frozenset()),
+        ]
+        statuses = []
+
+        class FakeClient:
+            def search(self, query, offset, on_status):
+                return SearchPage([Candidate(
+                    title=f"File:{query}.jpg",
+                    url=f"https://upload.wikimedia.org/{query}.jpg",
+                    mime="image/jpeg",
+                    size_bytes=100,
+                )], None)
+
+            def download(self, candidate, on_status):
+                if candidate.url.lower().endswith("pear.jpg"):
+                    raise WikimediaDeferredError("Wikimedia requested a 600s retry wait; prompt deferred")
+                return make_webp()
+
+        with tempfile.TemporaryDirectory() as directory:
+            store = ImageStore(Path(directory))
+            results = collect_targets(
+                targets,
+                FakeClient(),
+                store,
+                1,
+                lambda worker, prompt, message: statuses.append((prompt, message)),
+                lambda: None,
+            )
+
+        self.assertEqual([(result.prompt_id, result.saved) for result in results], [("pear", 0), ("shell", 1)])
+        self.assertTrue(any("Deferred:" in message for _, message in statuses))
+
+    def test_search_retry_over_limit_defers_and_continues_to_next_prompt(self):
+        targets = [
+            PromptTarget("pear", "Pear", 1, frozenset()),
+            PromptTarget("shell", "Sea shell", 1, frozenset()),
+        ]
+        statuses = []
+
+        class FakeClient:
+            def search(self, query, offset, on_status):
+                if query == "Pear":
+                    raise WikimediaDeferredError("Wikimedia requested a 600s retry wait; prompt deferred")
+                return SearchPage([Candidate(
+                    title=f"File:{query}.jpg",
+                    url=f"https://upload.wikimedia.org/{query}.jpg",
+                    mime="image/jpeg",
+                    size_bytes=100,
+                )], None)
+
+            def download(self, candidate, on_status):
+                return make_webp()
+
+        with tempfile.TemporaryDirectory() as directory:
+            results = collect_targets(
+                targets,
+                FakeClient(),
+                ImageStore(Path(directory)),
+                1,
+                lambda worker, prompt, message: statuses.append((prompt, message)),
+                lambda: None,
+            )
+
+        self.assertEqual([(result.prompt_id, result.saved) for result in results], [("pear", 0), ("shell", 1)])
+        self.assertIn(("Pear", "Deferred: retry later"), statuses)
 
     def test_collection_uses_bounded_workers_and_saves_multiple_prompts(self):
         with tempfile.TemporaryDirectory() as directory:

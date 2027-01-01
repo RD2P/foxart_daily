@@ -8,7 +8,7 @@ from rich.table import Table
 from .catalog import load_catalog
 from .collection import build_targets, collect_targets
 from .storage import CollectionLock, ImageStore
-from .wikimedia import WikimediaClient
+from .wikimedia import DEFAULT_MAX_RETRY_WAIT, WikimediaClient
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -23,6 +23,12 @@ def create_parser() -> argparse.ArgumentParser:
         type=float,
         default=1.0,
         help="minimum seconds between outbound requests (default: 1)",
+    )
+    parser.add_argument(
+        "--max-retry-wait",
+        type=float,
+        default=DEFAULT_MAX_RETRY_WAIT,
+        help="defer a prompt instead of waiting longer than this (seconds; default: 60)",
     )
     parser.add_argument("--prompt-id", help="only collect images for this prompt ID")
     parser.add_argument("--limit-prompts", type=int, help="stop after this many prompts needing images")
@@ -40,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--workers must be at least 1")
     if args.request_interval < 0:
         parser.error("--request-interval cannot be negative")
+    if args.max_retry_wait < 0:
+        parser.error("--max-retry-wait cannot be negative")
     if args.limit_prompts is not None and args.limit_prompts < 1:
         parser.error("--limit-prompts must be at least 1")
     if args.max_images is not None and args.max_images < 1:
@@ -72,7 +80,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     console.print(f"Collecting {total} image(s) across {len(targets)} prompt(s) into {project_root}")
-    client = WikimediaClient(request_interval=args.request_interval)
+    client = WikimediaClient(
+        request_interval=args.request_interval,
+        max_retry_wait=args.max_retry_wait,
+    )
     try:
         with CollectionLock(project_root):
             with Progress(

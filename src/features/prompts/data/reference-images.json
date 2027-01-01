@@ -816,5 +816,117 @@
         "attribution": "0 Le maître verrier Werner Garcia (1).JPG"
       }
     ]
+  },
+  "crackle": {
+    "images": [
+      {
+        "path": "/images/crackle-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Rare_and_beautiful_Oriental_art_treasures_of_supreme_quality_%281915%29_%2814784880585%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:34:35.407Z",
+        "attribution": "Rare and beautiful Oriental art treasures of supreme quality (1915) (14784880585).jpg"
+      },
+      {
+        "path": "/images/crackle-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/71/Illustrated_catalogue_of_the_art_treasures_collected_by_the_well-known_connoisseur_the_late_Cyrus_J._Lawrence%2C_Esq._New_York_%28electronic_resource%29_%281910%29_%2814762133326%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:34:40.458Z",
+        "attribution": "Illustrated catalogue of the art treasures collected by the well-known connoisseur the late Cyrus J. Lawrence, Esq. New York (electronic resource) (1910) (14762133326).jpg"
+      }
+    ]
+  },
+  "velvet": {
+    "images": [
+      {
+        "path": "/images/velvet-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/26/DEUS01_flickr.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:34:55.256Z",
+        "attribution": "DEUS01 flickr.jpg"
+      },
+      {
+        "path": "/images/velvet-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Velvet-JennyPettersson-Gatufesten2005.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:35:00.715Z",
+        "attribution": "Velvet-JennyPettersson-Gatufesten2005.jpg"
+      }
+    ]
+  },
+  "lichen": {
+    "images": [
+      {
+        "path": "/images/lichen-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/39/Haeckel_Lichenes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:35:20.900Z",
+        "attribution": "Haeckel Lichenes.jpg"
+      },
+      {
+        "path": "/images/lichen-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Flavoparmelia_caperata_-_lichen_-_Caperatflechte.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:35:26.737Z",
+        "attribution": "Flavoparmelia caperata - lichen - Caperatflechte.jpg"
+      }
+    ]
+  },
+  "scale": {
+    "images": [
+      {
+        "path": "/images/scale-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/37/Port-scale-model.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:36:00.987Z",
+        "attribution": "Port-scale-model.jpg"
+      },
+      {
+        "path": "/images/scale-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e0/AntigenicShift_HiRes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:36:06.367Z",
+        "attribution": "AntigenicShift HiRes.jpg"
+      }
+    ]
+  },
+  "hidden": {
+    "images": [
+      {
+        "path": "/images/hidden-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Hidden_Valley_-_geograph.org.uk_-_80499.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:36:41.282Z",
+        "attribution": "Hidden Valley - geograph.org.uk - 80499.jpg"
+      },
+      {
+        "path": "/images/hidden-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Hidden_Dips%5E_-_geograph.org.uk_-_994819.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:36:56.295Z",
+        "attribution": "Hidden Dips^ - geograph.org.uk - 994819.jpg"
+      }
+    ]
+  },
+  "balance": {
+    "images": [
+      {
+        "path": "/images/balance-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Balance_%C3%A0_tabac_1850.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T01:37:17.084Z",
+        "attribution": "Balance à tabac 1850.JPG"
+      },
+      {
+        "path": "/images/balance-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Balance_scale_IMGP9722.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T02:16:42.160Z",
+        "attribution": "Balance scale IMGP9722.jpg"
+      }
+    ]
+  },
+  "tiny-adventure": {
+    "images": [
+      {
+        "path": "/images/tiny-adventure-01.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/71/Chessington_Tiny_Truckers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T02:17:47.634Z",
+        "attribution": "Chessington Tiny Truckers.jpg"
+      },
+      {
+        "path": "/images/tiny-adventure-02.webp",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1b/The_Adventure_of_Tiny_Ant.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "downloadedAt": "2027-01-01T02:17:52.806Z",
+        "attribution": "The Adventure of Tiny Ant.JPG"
+      }
+    ]
   }
 }
